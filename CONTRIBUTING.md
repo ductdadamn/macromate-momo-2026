@@ -1,6 +1,6 @@
 # Hướng dẫn Phối hợp Nhóm — MacroMate (MoMo Tech Contest 2026)
 
-> Tài liệu dành cho 3 thành viên: **ductdadamn**, **Zam**, **Zang**.
+> Tài liệu dành cho 3 thành viên: **Viet**, **Zam**, **Zang**.
 > Mục tiêu chung: Hoàn thiện sản phẩm, test thực địa siêu thị, quay video & chốt toàn bộ 5 deliverables trước **18:00 ngày 03/12/2026**.
 
 ---
@@ -34,8 +34,9 @@ Mở `http://localhost:3000` (hoặc mở IP LAN trên điện thoại nếu cù
 
 * **`main`:** Nhánh sạch luôn chạy được (`npm test && npm run build` pass 100%), kết nối tự động deploy lên Vercel. **Không push code chưa kiểm tra trực tiếp lên `main`.**
 * **Tạo nhánh riêng cho mỗi việc:**
+  * `feat/viet-<ten-tinh-nang>` (VD: `feat/viet-pitch-docs`)
   * `feat/zam-<ten-tinh-nang>` (VD: `feat/zam-ui-polish`)
-  * `feat/zang-<ten-tinh-nang>` (VD: `feat/zang-demo-images`)
+  * `feat/zang-<ten-tinh-nang>` (VD: `feat/zang-ai-prompt`)
   * `fix/<ten-ban>-<loi>` (VD: `fix/zam-mobile-header`)
 * **Quy trình mỗi ngày:**
   ```bash
@@ -55,9 +56,9 @@ Mở `http://localhost:3000` (hoặc mở IP LAN trên điện thoại nếu cù
 
 | Thành viên | Vai trò chính | Đầu việc ưu tiên |
 | :--- | :--- | :--- |
-| **ductdadamn** | Core, AI Pipeline & Deploy | Quản lý Gemini failover & benchmark ngành hàng VN, cấu hình Vercel + biến môi trường, review PR, kiểm soát tiến độ `AGENT.md`. |
-| **Zam** | Mobile UX & Test Thực địa | Chuốt giao diện 1 ngón tay trên điện thoại thật, mang ra WinMart/BHX/Aeon test quét nhãn phụ & tem giá 4G, quay footage dựng **Video Demo <= 3 phút**. |
-| **Zang** | Pitch Deck, Tài liệu & QA | Thiết kế **Slide PDF <= 10 trang** (*cố định luôn cho Chung kết 11/12!*), viết **PDF Hướng dẫn 1 trang A4**, đóng gói `.zip` mã nguồn + QA độc lập toàn bộ luồng như Ban Giám khảo. |
+| **Viet** | Product, Pitch Deck & Video Demo | Thiết kế **Slide PDF <= 10 trang** (*cố định luôn cho Chung kết 11/12!*), viết **PDF Hướng dẫn 1 trang A4**, quay thực địa siêu thị & dựng **Video Demo <= 3 phút**, kiểm soát tiến độ `AGENT.md` và nộp bài trước 18:00 ngày 03/12. |
+| **Zam** | Frontend, Mobile UX & Judge Demo | Chuốt giao diện Mobile-first 1 ngón tay (Quét Kệ, Compare Mode, Ví Đi Chợ Tuần), tối ưu trải nghiệm 4 kịch bản Kệ Hàng Mẫu 1-Click cho BGK trên cả laptop và điện thoại. |
+| **Zang** | AI Pipeline, Dữ liệu VN & Deploy | Tinh chỉnh prompt Gemini đọc nhãn phụ/tem giá khó với ảnh chụp siêu thị thật, kiểm tra failover đa model & dữ liệu benchmark/chợ VN, deploy Vercel, đóng gói `.zip` sạch & đảm bảo `npm test && npm run build` pass 100%. |
 
 ---
 
