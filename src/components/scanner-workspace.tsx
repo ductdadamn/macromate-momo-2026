@@ -1,0 +1,354 @@
+"use client";
+
+import {
+  AlertCircle,
+  Camera,
+  ImagePlus,
+  Loader2,
+  Sparkles,
+  Store,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useRef, useState } from "react";
+import { FreshFoodPicker } from "@/components/fresh-food-picker";
+import {
+  compressImageFile,
+  type CompressedImagePayload,
+} from "@/lib/image-compress";
+import { createAnalyzedProductFromExtraction } from "@/lib/nutrition-math";
+import { cn, formatCompactVnd } from "@/lib/utils";
+import { useMacroMateStore } from "@/store/use-macromate-store";
+import type { PromoType, ScanExtractionResult } from "@/types/macromate";
+
+const QUICK_PRICES = [15000, 25000, 35000, 50000, 75000];
+
+export function ScannerWorkspace() {
+  const personaMode = useMacroMateStore((s) => s.personaMode);
+  const setCurrentProduct = useMacroMateStore((s) => s.setCurrentProduct);
+
+  const [tab, setTab] = useState<"scan" | "fresh">("scan");
+  const [images, setImages] = useState<CompressedImagePayload[]>([]);
+  const [compressing, setCompressing] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const [quickPrice, setQuickPrice] = useState("");
+  const [promoType, setPromoType] = useState<PromoType>("single_price");
+
+  const cameraInputRef = useRef<HTMLInputElement | null>(null);
+  const galleryInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleFilesSelected = async (files: FileList | null) => {
+    if (!files || files.length === 0) return;
+    setErrorMsg(null);
+    setCompressing(true);
+
+    try {
+      const remainingSlots = Math.max(0, 3 - images.length);
+      const picked = Array.from(files).slice(0, remainingSlots);
+      const compressed = await Promise.all(
+        picked.map((f) => compressImageFile(f, 1280, 0.82))
+      );
+      setImages((prev) => [...prev, ...compressed].slice(0, 3));
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Không thể xử lý ảnh đã chọn."
+      );
+    } finally {
+      setCompressing(false);
+      if (cameraInputRef.current) cameraInputRef.current.value = "";
+      if (galleryInputRef.current) galleryInputRef.current.value = "";
+    }
+  };
+
+  const handleRemoveImage = (id: string) => {
+    setImages((prev) => prev.filter((img) => img.id !== id));
+  };
+
+  const handleScanWithGemini = async () => {
+    if (images.length === 0) {
+      setErrorMsg("Hãy chụp hoặc tải lên ít nhất 1 ảnh bảng dinh dưỡng.");
+      return;
+    }
+
+    setErrorMsg(null);
+    setScanning(true);
+
+    try {
+      const parsedPrice = Number(quickPrice.replace(/\D/g, "")) || null;
+      const res = await fetch("/api/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          images: images.map((img) => ({
+            base64: img.base64,
+            mimeType: img.mimeType,
+          })),
+          hints: {
+            userPriceVnd: parsedPrice,
+            promoType,
+            personaMode,
+          },
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        setErrorMsg(
+          data.error ??
+            "Không thể quét nhãn lúc này. Hãy thử lại hoặc dùng Kệ Hàng Mẫu bên dưới."
+        );
+        return;
+      }
+
+      const extraction = data.extraction as ScanExtractionResult;
+      const priceOverride =
+        parsedPrice && parsedPrice > 0
+          ? {
+              rawPriceVnd: parsedPrice,
+              promoType,
+              buyX: promoType === "buy_x_get_y" ? 2 : null,
+              getY: promoType === "buy_x_get_y" ? 1 : null,
+            }
+          : null;
+
+      const analyzed = createAnalyzedProductFromExtraction(extraction, {
+        source: "ai_scan",
+        modelUsed:
+          typeof data.modelUsed === "string" ? data.modelUsed : undefined,
+        priceOverride,
+      });
+
+      setCurrentProduct(analyzed, true);
+    } catch {
+      setErrorMsg(
+        "Lỗi kết nối mạng khi gửi ảnh tới AI. Bạn vẫn có thể thử Kệ Hàng Mẫu 1-Click bên dưới."
+      );
+    } finally {
+      setScanning(false);
+    }
+  };
+
+  return (
+    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      {/* Mode Tabs */}
+      <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
+        <button
+          type="button"
+          onClick={() => setTab("scan")}
+          className={cn(
+            "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition",
+            tab === "scan"
+              ? "bg-white text-slate-900 shadow-sm"
+              : "text-slate-500 hover:text-slate-800"
+          )}
+        >
+          <Camera className="h-4 w-4 text-[#d82d8b]" />
+          Quét Siêu Thị (AI)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTab("fresh")}
+          className={cn(
+            "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition",
+            tab === "fresh"
+              ? "bg-white text-slate-900 shadow-sm"
+              : "text-slate-500 hover:text-slate-800"
+          )}
+        >
+          <Store className="h-4 w-4 text-emerald-600" />
+          Chợ Tươi Sống
+        </button>
+      </div>
+
+      {tab === "fresh" ? (
+        <div className="mt-3">
+          <FreshFoodPicker />
+        </div>
+      ) : (
+        <div className="mt-3 space-y-3">
+          {/* Hidden file inputs */}
+          <input
+            ref={cameraInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            className="hidden"
+            onChange={(e) => handleFilesSelected(e.target.files)}
+          />
+          <input
+            ref={galleryInputRef}
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={(e) => handleFilesSelected(e.target.files)}
+          />
+
+          {/* Upload / Camera Dropzone */}
+          <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-3.5 text-center">
+            <p className="text-xs font-bold text-slate-800">
+              Chụp 1–3 ảnh (Bảng dinh dưỡng + Tem giá / Mặt trước)
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              Tự động nén ảnh &lt;350KB siêu nhanh trên 4G • Hỗ trợ nhãn phụ mờ
+            </p>
+
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={images.length >= 3 || compressing}
+                onClick={() => cameraInputRef.current?.click()}
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800 disabled:opacity-50"
+              >
+                <Camera className="h-4 w-4 text-pink-400" />
+                Mở Camera
+              </button>
+
+              <button
+                type="button"
+                disabled={images.length >= 3 || compressing}
+                onClick={() => galleryInputRef.current?.click()}
+                className="flex items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white py-2.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50"
+              >
+                <ImagePlus className="h-4 w-4 text-emerald-600" />
+                Chọn ảnh ({images.length}/3)
+              </button>
+            </div>
+
+            {compressing && (
+              <div className="mt-2 flex items-center justify-center gap-1.5 text-[11px] font-semibold text-slate-600">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                Đang tối ưu dung lượng ảnh...
+              </div>
+            )}
+
+            {images.length > 0 && (
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {images.map((img, idx) => (
+                  <div
+                    key={img.id}
+                    className="relative overflow-hidden rounded-xl border border-slate-200 bg-white"
+                  >
+                    <img
+                      src={img.previewUrl}
+                      alt={`Ảnh quét ${idx + 1}`}
+                      className="h-20 w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImage(img.id)}
+                      aria-label="Xóa ảnh"
+                      className="absolute top-1 right-1 rounded-full bg-slate-900/75 p-1 text-white"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                    <div className="bg-slate-900/80 px-1.5 py-0.5 text-[9px] font-medium text-white">
+                      {img.originalSizeKB}KB → {img.compressedSizeKB}KB
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Quick Price Numpad & Promo (optional if price tag isn't photographed) */}
+          <div className="rounded-xl bg-slate-50 p-3 ring-1 ring-slate-200/80">
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="quick-price-input"
+                className="text-[11px] font-bold text-slate-700"
+              >
+                Gõ nhanh giá (nếu không chụp tem giá)
+              </label>
+              {quickPrice && (
+                <button
+                  type="button"
+                  onClick={() => setQuickPrice("")}
+                  className="flex items-center gap-0.5 text-[10px] font-semibold text-slate-500 hover:text-rose-600"
+                >
+                  <Trash2 className="h-3 w-3" />
+                  Xóa
+                </button>
+              )}
+            </div>
+
+            <div className="mt-1.5 flex items-center gap-2">
+              <input
+                id="quick-price-input"
+                type="number"
+                inputMode="numeric"
+                value={quickPrice}
+                onChange={(e) => setQuickPrice(e.target.value)}
+                placeholder="VD: 32000 (VNĐ)"
+                className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 outline-none focus:border-[#d82d8b]"
+              />
+              <button
+                type="button"
+                onClick={() =>
+                  setPromoType((p) =>
+                    p === "buy_x_get_y" ? "single_price" : "buy_x_get_y"
+                  )
+                }
+                className={cn(
+                  "shrink-0 rounded-xl px-2.5 py-2 text-[11px] font-bold transition",
+                  promoType === "buy_x_get_y"
+                    ? "bg-[#d82d8b] text-white"
+                    : "bg-white text-slate-700 ring-1 ring-slate-300"
+                )}
+              >
+                {promoType === "buy_x_get_y" ? "✓ Mua 2 tặng 1" : "+ Mua 2 tặng 1"}
+              </button>
+            </div>
+
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {QUICK_PRICES.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() => setQuickPrice(String(p))}
+                  className={cn(
+                    "rounded-lg px-2 py-1 text-[11px] font-semibold",
+                    Number(quickPrice) === p
+                      ? "bg-slate-900 text-white"
+                      : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
+                  )}
+                >
+                  {formatCompactVnd(p)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {errorMsg && (
+            <div className="flex items-start gap-2 rounded-xl bg-rose-50 p-3 text-xs text-rose-800 ring-1 ring-rose-200">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+              <p className="leading-relaxed">{errorMsg}</p>
+            </div>
+          )}
+
+          <button
+            type="button"
+            disabled={scanning || images.length === 0}
+            onClick={handleScanWithGemini}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#d82d8b] to-[#a50064] py-3 text-sm font-extrabold text-white shadow-md transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {scanning ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Gemini AI đang bóc tách nhãn...
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" />
+                Phân tích Macro & Giá trong 3 giây
+              </>
+            )}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}

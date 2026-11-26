@@ -1,0 +1,274 @@
+import { GoogleGenAI, ThinkingLevel, Type, type Schema } from "@google/genai";
+import {
+  ScanExtractionZodSchema,
+  type PersonaMode,
+  type PromoType,
+  type ScanExtractionResult,
+} from "@/types/macromate";
+
+const GEMINI_RESPONSE_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    product_name: { type: Type.STRING },
+    brand: { type: Type.STRING, nullable: true },
+    category_id: {
+      type: Type.STRING,
+      enum: [
+        "milk_yogurt",
+        "meat_poultry_fish",
+        "eggs_tofu_plant",
+        "processed_meat",
+        "protein_snacks_bars",
+        "supplements_whey",
+        "seafood_canned",
+        "nuts_seeds",
+        "beverages_sweet",
+        "other_packaged",
+      ],
+    },
+    confidence: { type: Type.STRING, enum: ["high", "medium", "low"] },
+    price_extracted: {
+      type: Type.OBJECT,
+      properties: {
+        found_in_image: { type: Type.BOOLEAN },
+        raw_price_vnd: { type: Type.NUMBER, nullable: true },
+        promo_type: {
+          type: Type.STRING,
+          enum: ["single_price", "promo_price", "buy_x_get_y"],
+        },
+        buy_x: { type: Type.NUMBER, nullable: true },
+        get_y: { type: Type.NUMBER, nullable: true },
+        price_note: { type: Type.STRING, nullable: true },
+      },
+      required: ["found_in_image", "promo_type"],
+    },
+    packaging: {
+      type: Type.OBJECT,
+      properties: {
+        unit_net_amount: { type: Type.NUMBER, nullable: true },
+        unit_type: { type: Type.STRING, enum: ["g", "ml"] },
+        pack_count: { type: Type.NUMBER },
+        needs_pack_confirmation: { type: Type.BOOLEAN },
+        common_pack_options: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              label: { type: Type.STRING },
+              unit_net_amount: { type: Type.NUMBER },
+              unit_type: { type: Type.STRING, enum: ["g", "ml"] },
+              pack_count: { type: Type.NUMBER },
+            },
+            required: ["label", "unit_net_amount", "unit_type", "pack_count"],
+          },
+        },
+      },
+      required: [
+        "unit_type",
+        "pack_count",
+        "needs_pack_confirmation",
+        "common_pack_options",
+      ],
+    },
+    nutrition_raw: {
+      type: Type.OBJECT,
+      properties: {
+        basis: {
+          type: Type.STRING,
+          enum: ["per_100g", "per_100ml", "per_serving", "per_package"],
+        },
+        serving_size_amount: { type: Type.NUMBER, nullable: true },
+        servings_per_pack: { type: Type.NUMBER, nullable: true },
+        calories: { type: Type.NUMBER },
+        protein_g: { type: Type.NUMBER },
+        carbs_g: { type: Type.NUMBER },
+        sugar_g: { type: Type.NUMBER, nullable: true },
+        fat_g: { type: Type.NUMBER },
+        saturated_fat_g: { type: Type.NUMBER, nullable: true },
+        sodium_mg: { type: Type.NUMBER, nullable: true },
+      },
+      required: ["basis", "calories", "protein_g", "carbs_g", "fat_g"],
+    },
+    ai_insights: {
+      type: Type.OBJECT,
+      properties: {
+        marketing_claims_detected: {
+          type: Type.ARRAY,
+          items: { type: Type.STRING },
+        },
+        nutri_trap_warning: { type: Type.STRING, nullable: true },
+        short_verdict: { type: Type.STRING },
+        healthy_swap_tip: { type: Type.STRING, nullable: true },
+      },
+      required: ["marketing_claims_detected", "short_verdict"],
+    },
+  },
+  required: [
+    "product_name",
+    "category_id",
+    "confidence",
+    "price_extracted",
+    "packaging",
+    "nutrition_raw",
+    "ai_insights",
+  ],
+};
+
+function buildSystemPrompt(hints?: {
+  userPriceVnd?: number | null;
+  promoType?: PromoType;
+  personaMode?: PersonaMode;
+}): string {
+  const personaHint =
+    hints?.personaMode === "eat_clean"
+      ? "Người dùng đang ưu tiên Eat Clean / Kiểm soát đường & chất béo xấu."
+      : hints?.personaMode === "student"
+        ? "Người dùng là sinh viên muốn tối ưu ngân sách nhưng vẫn đủ chất."
+        : "Người dùng đang tập Gym / Thể thao cần tối ưu đạm nạc & chi phí/10g Protein.";
+
+  const priceHint =
+    hints?.userPriceVnd && hints.userPriceVnd > 0
+      ? `Người dùng đã nhập sẵn giá tham khảo: ${hints.userPriceVnd} VNĐ (loại giá: ${hints.promoType ?? "single_price"}). Nếu ảnh không có tem giá rõ hơn, hãy dùng thông tin giá này.`
+      : "Nếu có ảnh tem giá siêu thị (WinMart, BHX, Aeon, Tops Market, Co.opmart...), hãy đọc chính xác giá bán (ưu tiên giá khuyến mãi/giá thành viên) và phát hiện khuyến mãi kiểu 'Mua 2 tặng 1' hoặc 'Mua 1 tặng 1'.";
+
+  return `Bạn là chuyên gia AI trích xuất nhãn thực phẩm và tem giá siêu thị Việt Nam cho ứng dụng MacroMate.
+${personaHint}
+${priceHint}
+
+NHIỆM VỤ BẮT BUỘC:
+1. Đọc chính xác tuyệt đối bảng Thành phần Dinh dưỡng (cả nhãn chính tiếng Việt lẫn nhãn phụ tiếng Việt/tiếng Anh dán trên hàng nhập khẩu).
+2. CHÚ Ý CƠ SỞ TÍNH (nutrition_raw.basis):
+   - Nếu ghi "Trên 100g" / "per 100g" -> "per_100g".
+   - Nếu ghi "Trên 100ml" / "per 100ml" -> "per_100ml".
+   - Nếu ghi "Trên 1 khẩu phần (30g)" / "per serving" -> "per_serving" và điền serving_size_amount = 30.
+   - Nếu ghi "Trên 1 hộp / 1 gói" -> "per_package".
+   - Nếu ghi "kJ" mà thiếu "kcal", quy đổi gần đúng kcal = kJ / 4.184.
+   - Chú ý tiếng Việt: "Chất đạm" = protein_g, "Chất béo" = fat_g, "Đường" = sugar_g, "Tinh bột/Gluxit/Carbohydrate" = carbs_g.
+   - Nếu bảng dinh dưỡng KHÔNG ghi tách riêng dòng "Đường / Sugar" (chỉ ghi Carbohydrate tổng), BẮT BUỘC trả về sugar_g: null (KHÔNG tự điền 0).
+3. QUY CÁCH ĐÓNG GÓI (packaging):
+   - Tìm "Khối lượng tịnh" / "Thể tích thực" / "Net weight". Nếu là lốc 4 hộp 180ml -> unit_net_amount = 180, unit_type = "ml", pack_count = 4.
+   - Nếu ảnh CHỈ có bảng dinh dưỡng 100g/100ml mà KHÔNG thấy tổng khối lượng tịnh, đặt needs_pack_confirmation = true.
+   - Luôn tạo 3-4 common_pack_options phổ biến đúng với loại sản phẩm đó tại Việt Nam (ví dụ sữa: 180ml, Lốc 4x180ml, 1000ml; sữa chua: 100g, Lốc 4x100g; thanh snack: 45g, 90g...).
+4. KHÔNG tự tính tiền trên 10g Protein (hệ thống TypeScript sẽ tính chính xác). Chỉ trả về con số thô và viết ai_insights tiếng Việt thật sắc bén, thực tế (chỉ ra bẫy đường ẩn, bẫy khẩu phần nhỏ, hoặc mẹo đổi món rẻ hơn).`;
+}
+
+const DEFAULT_MODEL_CHAIN = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.6-flash",
+  "gemini-3.8-flash",
+];
+
+function getErrorStatus(err: unknown): number | undefined {
+  return (err as { status?: number })?.status;
+}
+
+export async function scanImagesWithGemini(params: {
+  images: Array<{ base64: string; mimeType: string }>;
+  hints?: {
+    userPriceVnd?: number | null;
+    promoType?: PromoType;
+    personaMode?: PersonaMode;
+  };
+}): Promise<{ extraction: ScanExtractionResult; modelUsed: string }> {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey || apiKey === "your_google_gemini_api_key_here") {
+    throw new Error("MISSING_GEMINI_API_KEY");
+  }
+
+  const customModel = process.env.GEMINI_MODEL?.trim();
+  const modelsToTry = Array.from(
+    new Set(
+      customModel
+        ? [customModel, ...DEFAULT_MODEL_CHAIN]
+        : DEFAULT_MODEL_CHAIN
+    )
+  );
+
+  const ai = new GoogleGenAI({ apiKey });
+  const parts = [
+    ...params.images.map((img) => ({
+      inlineData: {
+        data: img.base64,
+        mimeType: img.mimeType,
+      },
+    })),
+    {
+      text: "Hãy trích xuất đầy đủ thông tin nhãn dinh dưỡng, quy cách đóng gói và tem giá từ các ảnh trên theo đúng JSON schema.",
+    },
+  ];
+
+  const systemInstruction = buildSystemPrompt(params.hints);
+  let lastError: unknown = null;
+
+  for (let idx = 0; idx < modelsToTry.length; idx++) {
+    const model = modelsToTry[idx];
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: [{ role: "user", parts }],
+        config: {
+          systemInstruction,
+          temperature: 0.1,
+          thinkingConfig: {
+            thinkingLevel: ThinkingLevel.LOW,
+          },
+          responseMimeType: "application/json",
+          responseSchema: GEMINI_RESPONSE_SCHEMA,
+        },
+      });
+
+      const rawText = response.text;
+      if (!rawText) {
+        throw new Error("Gemini trả về nội dung rỗng.");
+      }
+
+      const parsedJson = JSON.parse(rawText);
+      const validated = ScanExtractionZodSchema.parse(parsedJson);
+      return { extraction: validated, modelUsed: model };
+    } catch (err) {
+      lastError = err;
+      const status = getErrorStatus(err);
+      const msg = err instanceof Error ? err.message.toLowerCase() : "";
+
+      // Neu API key khong hop le hoac bi chan quyen thi dung ngay
+      if (status === 401 || status === 403) {
+        throw err;
+      }
+
+      // Neu model du phong khong ho tro thinkingConfig -> thu lai ngay model do khong can thinkingConfig
+      if (status === 400 && msg.includes("thinking")) {
+        try {
+          const fallbackResp = await ai.models.generateContent({
+            model,
+            contents: [{ role: "user", parts }],
+            config: {
+              systemInstruction,
+              temperature: 0.1,
+              responseMimeType: "application/json",
+              responseSchema: GEMINI_RESPONSE_SCHEMA,
+            },
+          });
+          const rawText = fallbackResp.text;
+          if (rawText) {
+            const parsedJson = JSON.parse(rawText);
+            const validated = ScanExtractionZodSchema.parse(parsedJson);
+            return { extraction: validated, modelUsed: model };
+          }
+        } catch (retryErr) {
+          lastError = retryErr;
+        }
+      }
+
+      console.warn(
+        `[gemini-scanner] model=${model} failed (status=${status ?? "unknown"}), failing over...`
+      );
+      if (idx < modelsToTry.length - 1) {
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    }
+  }
+
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Không thể phân tích ảnh qua Gemini AI.");
+}
