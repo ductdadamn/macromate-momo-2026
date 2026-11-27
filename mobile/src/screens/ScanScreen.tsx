@@ -994,6 +994,7 @@ const styles = StyleSheet.create({
   priceInputRow: { flexDirection: "row", gap: 8, alignItems: "center" },
   input: {
     flex: 1,
+    minWidth: 0,
     minHeight: 46,
     backgroundColor: "#ffffff",
     borderWidth: 1,
@@ -1005,6 +1006,7 @@ const styles = StyleSheet.create({
     color: "#0f172a",
   },
   promoBtn: {
+    flexShrink: 0,
     minHeight: 46,
     paddingHorizontal: 12,
     borderRadius: 12,
@@ -1014,6 +1016,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   promoBtnActive: {
+    flexShrink: 0,
     minHeight: 44,
     paddingHorizontal: 12,
     borderRadius: 12,

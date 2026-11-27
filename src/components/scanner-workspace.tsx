@@ -317,8 +317,8 @@ export function ScannerWorkspace() {
                 inputMode="numeric"
                 value={quickPrice}
                 onChange={(e) => setQuickPrice(e.target.value)}
-                placeholder="VD: 32000 (VNĐ)"
-                className="min-h-[46px] flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-bold text-slate-900 outline-none focus:border-[#d82d8b]"
+                placeholder="VD: 32000 đ"
+                className="min-h-[46px] min-w-0 w-full flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-bold text-slate-900 outline-none focus:border-[#d82d8b]"
               />
               <button
                 type="button"
@@ -328,7 +328,7 @@ export function ScannerWorkspace() {
                   )
                 }
                 className={cn(
-                  "min-h-[46px] shrink-0 rounded-xl px-3 py-2.5 text-xs font-bold transition",
+                  "min-h-[46px] shrink-0 whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-bold transition",
                   promoType === "buy_x_get_y"
                     ? "bg-[#d82d8b] text-white"
                     : "bg-white text-slate-700 ring-1 ring-slate-300"

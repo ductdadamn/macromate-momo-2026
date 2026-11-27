@@ -159,12 +159,12 @@ export function FreshFoodPicker() {
             inputMode="numeric"
             value={priceInput}
             onChange={(e) => setPriceInput(e.target.value)}
-            className="min-h-[46px] flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-bold text-slate-900 outline-none focus:border-[#d82d8b]"
+            className="min-h-[46px] min-w-0 w-full flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-base font-bold text-slate-900 outline-none focus:border-[#d82d8b]"
           />
           <button
             type="button"
             onClick={handleAnalyzeFresh}
-            className="flex min-h-[46px] items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-[13px] font-bold text-white transition hover:bg-slate-800"
+            className="flex min-h-[46px] shrink-0 whitespace-nowrap items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2.5 text-[13px] font-bold text-white transition hover:bg-slate-800"
           >
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             Xem chi tiết
