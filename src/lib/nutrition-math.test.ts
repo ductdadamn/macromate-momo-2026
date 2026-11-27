@@ -207,4 +207,87 @@ describe("computeProductMetrics", () => {
     expect(mZero.hasSugarData).toBe(true);
     expect(mZero.gradeReasons.some((r) => r.includes("Ít đường"))).toBe(true);
   });
+
+  it("penalizes high-risk PHO trans fat in eat_clean and gym modes", () => {
+    const phoSnack: ScanExtractionResult = {
+      ...BASE_MILK_EXTRACTION,
+      nutrition_raw: {
+        ...BASE_MILK_EXTRACTION.nutrition_raw,
+        calories: 50,
+        protein_g: 5.5, // 44% protein density
+        sugar_g: 0,
+      },
+      ai_insights: {
+        ...BASE_MILK_EXTRACTION.ai_insights,
+        hidden_bad_fat_signals: [
+          {
+            ingredient: "Partially hydrogenated oil (PHO)",
+            risk_level: "high",
+            reason_vi: "Chứa trans fat nhân tạo.",
+          },
+        ],
+      },
+    };
+
+    const eatClean = computeProductMetrics(phoSnack, {
+      personaMode: "eat_clean",
+    });
+    expect(eatClean.hasHighRiskTransFat).toBe(true);
+    expect(eatClean.hiddenBadFatCount).toBe(1);
+    expect(eatClean.gradeReasons.some((r) => r.includes("Ít đường"))).toBe(
+      false
+    );
+    expect(eatClean.gradeReasons.some((r) => r.includes("Trans Fat"))).toBe(
+      true
+    );
+
+    const gym = computeProductMetrics(phoSnack, { personaMode: "gym" });
+    expect(gym.gradeReasons.some((r) => r.includes("Trans Fat"))).toBe(true);
+  });
+
+  it("tracks moderate hidden bad fat ingredients and adjusts eat_clean grade", () => {
+    const cleanBase: ScanExtractionResult = {
+      ...BASE_MILK_EXTRACTION,
+      price_extracted: {
+        ...BASE_MILK_EXTRACTION.price_extracted,
+        raw_price_vnd: 12000, // very cheap -> baseScore 4
+      },
+      nutrition_raw: {
+        ...BASE_MILK_EXTRACTION.nutrition_raw,
+        calories: 60,
+        protein_g: 6.0,
+        sugar_g: 1.0,
+      },
+    };
+
+    const withModerate = {
+      ...cleanBase,
+      ai_insights: {
+        ...cleanBase.ai_insights,
+        hidden_bad_fat_signals: [
+          {
+            ingredient: "Shortening",
+            risk_level: "moderate" as const,
+            reason_vi: "Không rõ mức độ hydro hóa.",
+          },
+          {
+            ingredient: "CBS",
+            risk_level: "moderate" as const,
+            reason_vi: "Chất béo thay thế bơ ca cao.",
+          },
+        ],
+      },
+    };
+
+    const cleanMetrics = computeProductMetrics(cleanBase, {
+      personaMode: "eat_clean",
+    });
+    const moderateMetrics = computeProductMetrics(withModerate, {
+      personaMode: "eat_clean",
+    });
+
+    expect(moderateMetrics.hasHighRiskTransFat).toBe(false);
+    expect(moderateMetrics.hiddenBadFatCount).toBe(2);
+    expect(moderateMetrics.numericScore).toBeLessThan(cleanMetrics.numericScore);
+  });
 });

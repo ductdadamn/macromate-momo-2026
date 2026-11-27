@@ -482,6 +482,47 @@ export function AnalysisResultCard({
           </div>
         )}
 
+        {(ai_insights.hidden_bad_fat_signals ?? []).length > 0 && (
+          <div className="rounded-xl bg-amber-50/90 p-2.5 text-xs text-amber-950 ring-1 ring-amber-300/80">
+            <div className="flex items-center gap-1.5 font-bold text-amber-900">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+              Radar Soi Trans Fat &amp; Chất béo xấu ẩn
+            </div>
+            <div className="mt-1.5 space-y-1.5">
+              {(ai_insights.hidden_bad_fat_signals ?? []).map((sig, idx) => (
+                <div
+                  key={`${sig.ingredient}-${idx}`}
+                  className="rounded-lg bg-white/85 px-2 py-1.5 ring-1 ring-amber-200/80"
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className={cn(
+                        "rounded px-1.5 py-0.5 text-[9px] font-extrabold uppercase",
+                        sig.risk_level === "high"
+                          ? "bg-rose-600 text-white"
+                          : "bg-amber-500 text-white"
+                      )}
+                    >
+                      {sig.risk_level === "high" ? "Cờ đỏ" : "Hạn chế"}
+                    </span>
+                    <span className="font-bold text-slate-900">
+                      {sig.ingredient}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-snug text-slate-600">
+                    {sig.reason_vi}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[10px] leading-snug text-amber-800">
+              Lưu ý: Nhãn &lt;0,5g/khẩu phần nhỏ có thể làm tròn thành 0g và
+              nhãn VN (TT 29/2023) chưa bắt buộc tách dòng Trans Fat — hãy kiểm
+              tra kỹ bảng thành phần.
+            </p>
+          </div>
+        )}
+
         <div className="rounded-xl bg-emerald-50/70 p-2.5 text-xs text-slate-800 ring-1 ring-emerald-200/80">
           <div className="flex items-center gap-1.5 font-bold text-emerald-900">
             <Sparkles className="h-3.5 w-3.5 text-emerald-600" />

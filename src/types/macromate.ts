@@ -33,6 +33,12 @@ export interface PackOption {
   pack_count: number;
 }
 
+export interface BadFatSignal {
+  ingredient: string;
+  risk_level: "high" | "moderate";
+  reason_vi: string;
+}
+
 export interface ScanExtractionResult {
   product_name: string;
   brand: string | null;
@@ -68,10 +74,17 @@ export interface ScanExtractionResult {
   ai_insights: {
     marketing_claims_detected: string[];
     nutri_trap_warning: string | null;
+    hidden_bad_fat_signals?: BadFatSignal[];
     short_verdict: string;
     healthy_swap_tip: string | null;
   };
 }
+
+export const BadFatSignalZodSchema = z.object({
+  ingredient: z.string().min(1),
+  risk_level: z.enum(["high", "moderate"]).default("moderate"),
+  reason_vi: z.string().min(1),
+});
 
 export const PackOptionZodSchema = z.object({
   label: z.string().min(1),
@@ -132,6 +145,7 @@ export const ScanExtractionZodSchema = z.object({
   ai_insights: z.object({
     marketing_claims_detected: z.array(z.string()).default([]),
     nutri_trap_warning: z.string().nullable().default(null),
+    hidden_bad_fat_signals: z.array(BadFatSignalZodSchema).default([]),
     short_verdict: z.string().min(1),
     healthy_swap_tip: z.string().nullable().default(null),
   }),
@@ -187,6 +201,8 @@ export interface ComputedMetrics {
   gradeReasons: string[];
   benchmarkDiffPct: number | null; // negative means cheaper than category median
   estimatedSavingsVnd: number;
+  hasHighRiskTransFat: boolean;
+  hiddenBadFatCount: number;
 }
 
 export type ProductSource = "ai_scan" | "judge_demo" | "fresh_market";

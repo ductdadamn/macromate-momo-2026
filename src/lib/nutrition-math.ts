@@ -212,6 +212,12 @@ export function computeProductMetrics(
     gradeReasons.push("Chưa có giá bán — hãy nhập giá để chấm hạng P/P chính xác");
   }
 
+  const badFatSignals = extraction.ai_insights.hidden_bad_fat_signals ?? [];
+  const hiddenBadFatCount = badFatSignals.length;
+  const hasHighRiskTransFat = badFatSignals.some(
+    (s) => s.risk_level === "high"
+  );
+
   // Persona adjustments
   let adjustedScore = baseScore;
 
@@ -222,6 +228,12 @@ export function computeProductMetrics(
     } else if (proteinDensityPct < 15) {
       adjustedScore -= 1;
       gradeReasons.push(`Mật độ đạm thấp (${proteinDensityPct}%), chủ yếu là Carb/Fat`);
+    }
+    if (hasHighRiskTransFat) {
+      adjustedScore -= 1;
+      gradeReasons.push(
+        "Chứa dấu hiệu Trans Fat nhân tạo (ảnh hưởng tim mạch & phục hồi) (-1 bậc Gym)"
+      );
     }
   } else if (personaMode === "student") {
     if (
@@ -249,10 +261,27 @@ export function computeProductMetrics(
     } else if (
       hasSugarData &&
       sugarPer100Equivalent <= 3 &&
-      proteinDensityPct >= 40
+      proteinDensityPct >= 40 &&
+      hiddenBadFatCount === 0
     ) {
       adjustedScore += 1;
       gradeReasons.push("Ít đường, nguồn đạm sạch chuẩn Eat Clean (+1 bậc)");
+    }
+
+    if (hasHighRiskTransFat) {
+      adjustedScore -= 2;
+      gradeReasons.push(
+        "Phát hiện dấu hiệu Trans Fat nhân tạo (PHO / bẫy 0g khẩu phần nhỏ) (-2 bậc Eat Clean)"
+      );
+    } else if (hiddenBadFatCount > 0) {
+      adjustedScore -= 1;
+      const previewNames = badFatSignals
+        .slice(0, 2)
+        .map((s) => s.ingredient)
+        .join(", ");
+      gradeReasons.push(
+        `Có thành phần chất béo xấu ẩn (${previewNames}) (-1 bậc Eat Clean)`
+      );
     }
   }
 
@@ -295,6 +324,8 @@ export function computeProductMetrics(
     gradeReasons,
     benchmarkDiffPct,
     estimatedSavingsVnd,
+    hasHighRiskTransFat,
+    hiddenBadFatCount,
   };
 }
 

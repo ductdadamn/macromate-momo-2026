@@ -97,6 +97,18 @@ const GEMINI_RESPONSE_SCHEMA: Schema = {
           items: { type: Type.STRING },
         },
         nutri_trap_warning: { type: Type.STRING, nullable: true },
+        hidden_bad_fat_signals: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              ingredient: { type: Type.STRING },
+              risk_level: { type: Type.STRING, enum: ["high", "moderate"] },
+              reason_vi: { type: Type.STRING },
+            },
+            required: ["ingredient", "risk_level", "reason_vi"],
+          },
+        },
         short_verdict: { type: Type.STRING },
         healthy_swap_tip: { type: Type.STRING, nullable: true },
       },
@@ -149,7 +161,12 @@ NHIỆM VỤ BẮT BUỘC:
    - Tìm "Khối lượng tịnh" / "Thể tích thực" / "Net weight". Nếu là lốc 4 hộp 180ml -> unit_net_amount = 180, unit_type = "ml", pack_count = 4.
    - Nếu ảnh CHỈ có bảng dinh dưỡng 100g/100ml mà KHÔNG thấy tổng khối lượng tịnh, đặt needs_pack_confirmation = true.
    - Luôn tạo 3-4 common_pack_options phổ biến đúng với loại sản phẩm đó tại Việt Nam (ví dụ sữa: 180ml, Lốc 4x180ml, 1000ml; sữa chua: 100g, Lốc 4x100g; thanh snack: 45g, 90g...).
-4. KHÔNG tự tính tiền trên 10g Protein (hệ thống TypeScript sẽ tính chính xác). Chỉ trả về con số thô và viết ai_insights tiếng Việt thật sắc bén, thực tế (chỉ ra bẫy đường ẩn, bẫy khẩu phần nhỏ, hoặc mẹo đổi món rẻ hơn).`;
+4. KHÔNG tự tính tiền trên 10g Protein (hệ thống TypeScript sẽ tính chính xác). Chỉ trả về con số thô và viết ai_insights tiếng Việt thật sắc bén, thực tế (chỉ ra bẫy đường ẩn, bẫy khẩu phần nhỏ, hoặc mẹo đổi món rẻ hơn).
+5. RADAR SOI TRANS FAT & CHẤT BÉO XẤU ẨN (hidden_bad_fat_signals):
+   - Đọc kỹ mục Thành phần (Ingredients) nếu có trong ảnh. Lưu ý ở Việt Nam (Thông tư 29/2023/TT-BYT) chưa bắt buộc ghi dòng Trans Fat, còn nhãn Mỹ <0,5g/khẩu phần nhỏ có thể làm tròn thành "0g Trans Fat".
+   - Gắn risk_level = "high" nếu thấy: "Dầu thực vật hydro hóa một phần / Partially hydrogenated oil (PHO)", bảng dinh dưỡng ghi Trans Fat > 0g, hoặc nhãn quảng cáo "0g Trans Fat / Không chất béo chuyển hóa" với khẩu phần nhỏ (<= 30g) nhưng thành phần vẫn có dầu hydro hóa / shortening / non-dairy creamer.
+   - Gắn risk_level = "moderate" nếu thấy: "Dầu/mỡ hydro hóa" (không ghi rõ hoàn toàn / Hydrogenated fat/oil), "Shortening", "Bột kem béo / Kem béo thực vật / Non-dairy creamer", "Bơ thực vật / Margarine" (ghi chung chung), "Chất béo thay thế bơ ca cao / Cocoa Butter Substitute (CBS)", hoặc "Dầu cọ tinh luyện" trong bánh kẹo/snack chiên công nghiệp.
+   - Nếu phát hiện bất kỳ dấu hiệu nào trên, đưa vào hidden_bad_fat_signals (mỗi món 1 entry ngắn gọn) VÀ nhắc trong nutri_trap_warning. Nếu ảnh không chụp phần Thành phần hoặc hoàn toàn sạch, trả về mảng rỗng [].`;
 }
 
 const DEFAULT_MODEL_CHAIN = [

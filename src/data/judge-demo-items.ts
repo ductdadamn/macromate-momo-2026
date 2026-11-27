@@ -180,7 +180,7 @@ export const JUDGE_DEMO_SCENARIOS: JudgeDemoScenario[] = [
           nutritionLines: [
             "Nhãn phụ: Trên 1 khẩu phần (45g)",
             "Năng lượng: 195 kcal | Đạm: 11 g",
-            "Đường: 11 g | Chất béo bão hòa: 5 g",
+            "Đường: 11 g | Trans Fat: 0g (có CBS & Shortening)",
             "*Chưa rõ 1 gói hay 2 thanh → cần chọn chip",
           ],
         },
@@ -244,10 +244,25 @@ export const JUDGE_DEMO_SCENARIOS: JudgeDemoScenario[] = [
             ai_insights: {
               marketing_claims_detected: [
                 "In chữ 'HIGH PROTEIN' cỡ lớn mặt trước",
+                "Ghi '0g Trans Fat / khẩu phần' nhưng có CBS & Shortening",
                 "Ghi theo khẩu phần 45g dễ gây hiểu lầm",
               ],
               nutri_trap_warning:
-                "Bẫy khẩu phần & đường ẩn: Một gói 90g chứa tới 22g đường (ngang 1 lon nước ngọt) và 390 kcal. Protein Density chỉ đạt 23%, không phải nguồn đạm sạch như quảng cáo.",
+                "Bẫy khẩu phần, đường ẩn & chất béo công nghiệp: Một gói 90g chứa tới 22g đường và 390 kcal. Nhãn ghi 0g Trans Fat theo khẩu phần nhưng lớp phủ có CBS & Shortening (chứa chất béo bão hòa cao / nguy cơ trans fat vi lượng).",
+              hidden_bad_fat_signals: [
+                {
+                  ingredient: "Chất béo thay thế bơ ca cao (CBS)",
+                  risk_level: "moderate",
+                  reason_vi:
+                    "Thường dùng ở lớp phủ socola giá rẻ, giàu chất béo bão hòa & có thể lẫn trans fat nếu hydro hóa chưa hoàn toàn.",
+                },
+                {
+                  ingredient: "Shortening thực vật",
+                  risk_level: "moderate",
+                  reason_vi:
+                    "Ghi chung chung không rõ mức độ hydro hóa — không nên nạp thường xuyên khi ăn Eat Clean/Gym.",
+                },
+              ],
               short_verdict:
                 "Thích hợp ăn nhanh trước khi chạy bộ đường dài hơn là dùng giảm cân/xiết cơ.",
               healthy_swap_tip:
