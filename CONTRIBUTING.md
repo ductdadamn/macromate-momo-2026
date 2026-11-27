@@ -1,6 +1,7 @@
 # Hướng dẫn Phối hợp Nhóm — MacroMate (MoMo Tech Contest 2026)
 
 > Tài liệu dành cho 3 thành viên: **Viet**, **Zam**, **Zang**.
+> **Live Production URL:** https://macromate-momo.vercel.app/
 > Mục tiêu chung: Hoàn thiện sản phẩm, test thực địa siêu thị, quay video & chốt toàn bộ 5 deliverables trước **18:00 ngày 03/12/2026**.
 
 ---
@@ -16,7 +17,9 @@ cd macromate-momo-2026
 npm install
 
 # 3. Tạo file biến môi trường local (KHÔNG commit file này)
-cp .env.example .env.local
+cp .env.example .env.local          # macOS / Linux / Git Bash
+# Hoặc trên Windows CMD:            copy .env.example .env.local
+# Hoặc trên Windows PowerShell:     Copy-Item .env.example .env.local
 # Mở .env.local và dán GEMINI_API_KEY (tạo free key bằng Gmail cá nhân trên Google AI Studio — mặc định có 500 lượt/ngày với gemini-3.5-flash-lite)
 
 # 4. Chạy test kiểm tra & bật dev server
@@ -64,6 +67,6 @@ Mở `http://localhost:3000` (hoặc mở IP LAN trên điện thoại nếu cù
 
 ## 4. Checklist Trước Khi Nộp Bài (03/12/2026)
 
-- [x] Đã deploy live lên Vercel từ nhánh `main` (tắt Deployment Protection để BGK truy cập công khai, kiểm tra lại sau mỗi PR merge).
+- [x] Đã deploy live lên Vercel từ nhánh `main`: https://macromate-momo.vercel.app/ (tắt Deployment Protection để BGK truy cập công khai, kiểm tra lại sau mỗi PR merge).
 - [ ] `npm test && npm run typecheck && npm run build` pass 100% ở nhánh `main`.
 - [ ] Đủ 5 deliverables: Live URL, PDF Hướng dẫn 1 trang A4, Source `.zip` (không chứa `node_modules`, `.next`, `.env.local`), Slide PDF <= 10 trang, Video MP4 <= 3 phút.

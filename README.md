@@ -1,7 +1,7 @@
 # MacroMate — Trợ lý Đi Chợ & Soi Giá Trị Dinh Dưỡng (MoMo Tech Contest 2026)
 
 > **Trạng thái:** Đã triển khai trực tuyến trên **Vercel Production** (không yêu cầu đăng nhập — trải nghiệm trực tiếp trên cả điện thoại và máy tính).
-> **Live Demo URL:** `<https://macromate-momo.vercel.app>` *(cập nhật link Vercel chính thức của nhóm tại đây nếu khác)*
+> **Live Demo URL:** https://macromate-momo.vercel.app/
 
 **MacroMate** là ứng dụng web ưu tiên di động (Mobile-first Web App) theo định hướng **MoMo Smart Grocery Mini-App**, giải quyết bài toán thực tế tại siêu thị và chợ Việt Nam: người tiêu dùng (người tập gym, sinh viên tiết kiệm, người ăn Eat Clean) thường tốn nhiều thời gian đứng trước kệ hàng để nhân chia *khẩu phần × khối lượng tịnh ÷ giá khuyến mãi*.
 
@@ -34,7 +34,7 @@ Sản phẩm tham dự **MoMo Tech Contest 2026** (*Imagine the Future Workspace
 * **Framework:** Next.js 15 (App Router, TypeScript `strict: true`)
 * **Styling & UI:** Tailwind CSS v4, Lucide Icons
 * **State Management:** Zustand (`persist` vào `localStorage`)
-* **AI Vision:** Google Gemini API (`@google/genai`) với chuỗi model dự phòng **`gemini-3.5-flash-lite` → `gemini-3.6-flash` → `gemini-3.8-flash`** (500 lượt/ngày trên Free Tier cho model chính), `ThinkingLevel.LOW`, `responseSchema` JSON chặt chẽ và hiển thị động đúng `modelUsed` trên UI. Toàn bộ phép toán quy đổi khẩu phần, khuyến mãi `Mua X tặng Y`, `VNĐ / 10g Protein`, `Protein Density %` và xếp hạng `S/A/B/C/D` được thực thi bằng TypeScript thuần ([nutrition-math.ts](file:///home/florian_viet/project/momo_chan/src/lib/nutrition-math.ts)) có **17/17 Unit Test pass** bằng **Vitest**.
+* **AI Vision:** Google Gemini API (`@google/genai`) với chuỗi model dự phòng **`gemini-3.5-flash-lite` → `gemini-3.6-flash` → `gemini-3.8-flash`** (500 lượt/ngày trên Free Tier cho model chính), `ThinkingLevel.LOW`, `responseSchema` JSON chặt chẽ và hiển thị động đúng `modelUsed` trên UI. Toàn bộ phép toán quy đổi khẩu phần, khuyến mãi `Mua X tặng Y`, `VNĐ / 10g Protein`, `Protein Density %` và xếp hạng `S/A/B/C/D` được thực thi bằng TypeScript thuần ([src/lib/nutrition-math.ts](./src/lib/nutrition-math.ts)) có **17/17 Unit Test pass** bằng **Vitest**.
 * **Validation:** Zod
 
 ---
@@ -46,6 +46,8 @@ Sản phẩm tham dự **MoMo Tech Contest 2026** (*Imagine the Future Workspace
 * API Key từ Google AI Studio (`GEMINI_API_KEY`) — *nếu chưa có key, app vẫn chạy đầy đủ tính năng Kệ Hàng Mẫu 1-Click, Chợ Tươi Sống, Compare Mode và Ví Đi Chợ Tuần.*
 
 ### Các bước chạy
+
+#### Cách A — macOS / Linux / Windows (Git Bash)
 ```bash
 # 1. Cài đặt thư viện
 npm install
@@ -62,6 +64,18 @@ npm run typecheck
 # 4. Chạy development server
 npm run dev
 ```
+
+#### Cách B — Windows (Command Prompt / PowerShell)
+* **Trên Command Prompt (`cmd`):**
+  ```bat
+  npm install
+  copy .env.example .env.local
+  notepad .env.local
+  npm test
+  npm run typecheck
+  npm run dev
+  ```
+* **Trên PowerShell:** Thay dòng copy bằng `Copy-Item .env.example .env.local`. *(Nếu PowerShell báo lỗi chặn chạy script `npm`, mở Command Prompt / Git Bash hoặc chạy 1 lần: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`).*
 
 Truy cập `http://localhost:3000`.
 
