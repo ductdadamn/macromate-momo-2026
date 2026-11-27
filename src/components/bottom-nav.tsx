@@ -36,8 +36,8 @@ export function BottomNav() {
   ];
 
   return (
-    <nav className="sticky bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 py-1.5 backdrop-blur-md">
-      <div className="grid grid-cols-3 gap-1">
+    <nav className="pb-safe sticky bottom-0 z-30 border-t border-slate-200 bg-white/95 px-3 pt-1.5 backdrop-blur-md">
+      <div className="grid grid-cols-3 gap-1.5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href;
@@ -46,7 +46,7 @@ export function BottomNav() {
               key={item.href}
               href={item.href}
               className={cn(
-                "relative flex flex-col items-center justify-center rounded-xl py-1.5 text-[11px] font-semibold transition",
+                "relative flex min-h-[48px] flex-col items-center justify-center rounded-2xl py-2 text-xs font-bold transition",
                 active
                   ? "bg-pink-50 text-[#a50064]"
                   : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
@@ -55,7 +55,7 @@ export function BottomNav() {
               <div className="relative">
                 <Icon className="h-5 w-5" />
                 {item.badge > 0 && (
-                  <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d82d8b] px-1 text-[10px] font-bold text-white">
+                  <span className="absolute -top-1.5 -right-2.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#d82d8b] px-1 text-[11px] font-bold text-white">
                     {item.badge}
                   </span>
                 )}

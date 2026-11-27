@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "MacroMate",
+    "slug": "macromate-momo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "vn.momo.contest.macromate",
+      "infoPlist": {
+        "NSCameraUsageDescription": "MacroMate cần quyền Camera để chụp bảng thành phần dinh dưỡng và tem giá sản phẩm tại siêu thị.",
+        "NSPhotoLibraryUsageDescription": "MacroMate cần quyền Thư viện ảnh để chọn ảnh nhãn sản phẩm có sẵn."
+      }
+    },
+    "android": {
+      "package": "vn.momo.contest.macromate",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_MEDIA_IMAGES"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Cho phép MacroMate chọn ảnh nhãn dinh dưỡng từ thư viện.",
+          "cameraPermission": "Cho phép MacroMate mở camera chụp nhãn dinh dưỡng & tem giá."
+        }
+      ]
+    ]
+  }
+}

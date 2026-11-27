@@ -4,12 +4,20 @@ import { scanImagesWithGemini } from "@/lib/gemini-scanner";
 
 export const maxDuration = 60;
 
+const CORS_HEADERS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type",
+};
+
 const ScanRequestSchema = z.object({
   images: z
     .array(
       z.object({
         base64: z.string().min(20),
-        mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]).default("image/jpeg"),
+        mimeType: z
+          .enum(["image/jpeg", "image/png", "image/webp"])
+          .default("image/jpeg"),
       })
     )
     .min(1, "Cần ít nhất 1 ảnh để quét.")
@@ -27,6 +35,10 @@ const ScanRequestSchema = z.object({
 
 const MAX_TOTAL_BASE64_CHARS = 3_200_000; // ~2.4MB binary safety limit for Vercel
 
+export async function OPTIONS() {
+  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
@@ -40,7 +52,7 @@ export async function POST(request: Request) {
             parsed.error.issues[0]?.message ??
             "Dữ liệu ảnh gửi lên chưa hợp lệ.",
         },
-        { status: 400 }
+        { status: 400, headers: CORS_HEADERS }
       );
     }
 
@@ -55,7 +67,7 @@ export async function POST(request: Request) {
           error:
             "Tổng dung lượng ảnh quá lớn. Vui lòng chụp lại hoặc chọn ảnh nhẹ hơn.",
         },
-        { status: 413 }
+        { status: 413, headers: CORS_HEADERS }
       );
     }
 
@@ -64,11 +76,14 @@ export async function POST(request: Request) {
       hints: parsed.data.hints,
     });
 
-    return NextResponse.json({
-      ok: true,
-      extraction,
-      modelUsed,
-    });
+    return NextResponse.json(
+      {
+        ok: true,
+        extraction,
+        modelUsed,
+      },
+      { headers: CORS_HEADERS }
+    );
   } catch (err) {
     if (err instanceof Error && err.message === "MISSING_GEMINI_API_KEY") {
       return NextResponse.json(
@@ -78,7 +93,7 @@ export async function POST(request: Request) {
           error:
             "Chưa cấu hình GEMINI_API_KEY trên máy chủ. Bạn vẫn có thể trải nghiệm ngay Kệ Hàng Mẫu 1-Click hoặc Chợ Tươi Sống bên dưới!",
         },
-        { status: 503 }
+        { status: 503, headers: CORS_HEADERS }
       );
     }
 
@@ -92,7 +107,7 @@ export async function POST(request: Request) {
           error:
             "API Key đang tạm vượt giới hạn Free Tier (429). Vui lòng đợi vài giây rồi thử lại.",
         },
-        { status: 429 }
+        { status: 429, headers: CORS_HEADERS }
       );
     }
 
@@ -103,7 +118,7 @@ export async function POST(request: Request) {
           error:
             "GEMINI_API_KEY chưa hợp lệ hoặc bị từ chối quyền truy cập.",
         },
-        { status }
+        { status, headers: CORS_HEADERS }
       );
     }
 
@@ -114,7 +129,7 @@ export async function POST(request: Request) {
           error:
             "Máy chủ Gemini AI đang quá tải tạm thời (503). Vui lòng bấm quét lại sau vài giây hoặc dùng Kệ Hàng Mẫu bên dưới.",
         },
-        { status: 503 }
+        { status: 503, headers: CORS_HEADERS }
       );
     }
 
@@ -125,7 +140,7 @@ export async function POST(request: Request) {
           error:
             "Model AI không khả dụng (404). Kiểm tra biến GEMINI_MODEL trong .env.local.",
         },
-        { status: 404 }
+        { status: 404, headers: CORS_HEADERS }
       );
     }
 
@@ -135,7 +150,7 @@ export async function POST(request: Request) {
         error:
           "AI đang bận hoặc ảnh hơi mờ khó đọc nhãn dinh dưỡng. Vui lòng thử chụp rõ hơn hoặc dùng Kệ Hàng Mẫu bên dưới.",
       },
-      { status: 500 }
+      { status: 500, headers: CORS_HEADERS }
     );
   }
 }
