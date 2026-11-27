@@ -188,13 +188,37 @@ export function ScannerWorkspace() {
           />
 
           {/* Upload / Camera Dropzone */}
-          <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-3.5 text-center">
-            <p className="text-xs font-bold text-slate-800">
-              Chụp 1–3 ảnh (Bảng dinh dưỡng + Tem giá / Mặt trước)
-            </p>
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Tự động nén ảnh &lt;350KB siêu nhanh trên 4G • Hỗ trợ nhãn phụ mờ
-            </p>
+          <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-3.5">
+            <div className="text-center">
+              <p className="text-xs font-extrabold text-slate-800">
+                Chụp hoặc tải lên 1–3 ảnh sản phẩm
+              </p>
+              <p className="mt-0.5 text-[11px] text-slate-500">
+                Tự động nén ảnh nhẹ khi tải lên • Đọc được nhãn phụ chữ nhỏ
+              </p>
+            </div>
+
+            <ul className="mt-2.5 space-y-1 rounded-xl bg-white/90 px-3 py-2 text-[11px] text-slate-600 ring-1 ring-slate-200/70">
+              <li>
+                <strong className="text-slate-800">
+                  1. Bảng thành phần dinh dưỡng
+                </strong>{" "}
+                <span className="text-[#a50064]">(bắt buộc)</span> — chụp rõ
+                bảng giá trị dinh dưỡng &amp; danh sách thành phần.
+              </li>
+              <li>
+                <strong className="text-slate-800">2. Tem giá trên kệ</strong>{" "}
+                <span className="text-slate-400">(tùy chọn)</span> — hoặc bỏ
+                qua rồi gõ nhanh giá bên dưới.
+              </li>
+              <li>
+                <strong className="text-slate-800">
+                  3. Chỗ ghi khối lượng / thể tích thực
+                </strong>{" "}
+                <span className="text-slate-400">(tùy chọn)</span> — chụp thêm
+                nếu bảng dinh dưỡng chỉ ghi theo 100g/100ml.
+              </li>
+            </ul>
 
             <div className="mt-3 grid grid-cols-2 gap-2">
               <button
@@ -343,7 +367,7 @@ export function ScannerWorkspace() {
             ) : (
               <>
                 <Sparkles className="h-4 w-4" />
-                Phân tích Macro & Giá trong 3 giây
+                Phân tích Macro &amp; Giá ngay
               </>
             )}
           </button>

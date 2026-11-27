@@ -11,7 +11,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "MacroMate — Trợ lý Đi Chợ & Soi Dinh Dưỡng | MoMo Tech Contest 2026",
   description:
-    "Trợ lý AI ra quyết định tại kệ hàng siêu thị & chợ Việt Nam trong 3 giây: quy đổi VNĐ/10g Protein, phát hiện bẫy đường ẩn, so kèo đối đầu và tối ưu ngân sách Ví Đi Chợ Tuần.",
+    "Trợ lý AI ra quyết định nhanh chóng tại kệ hàng siêu thị & chợ Việt Nam: quy đổi VNĐ/10g Protein, phát hiện bẫy đường & chất béo xấu ẩn, so kèo đối đầu và tối ưu ngân sách Ví Đi Chợ Tuần.",
 };
 
 export const viewport: Viewport = {

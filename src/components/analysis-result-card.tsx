@@ -8,6 +8,7 @@ import {
   ShoppingBag,
   Sparkles,
   Tag,
+  X,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -37,6 +38,7 @@ export function AnalysisResultCard({
   );
   const addToCompare = useMacroMateStore((s) => s.addToCompare);
   const addToPocket = useMacroMateStore((s) => s.addToPocket);
+  const clearCurrentProduct = useMacroMateStore((s) => s.clearCurrentProduct);
 
   const [justAddedPocket, setJustAddedPocket] = useState(false);
   const [justAddedCompare, setJustAddedCompare] = useState(false);
@@ -144,6 +146,18 @@ export function AnalysisResultCard({
             <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
               {sourceBadge}
             </span>
+            {isCurrent && (
+              <button
+                type="button"
+                onClick={clearCurrentProduct}
+                aria-label="Đóng kết quả hiện tại"
+                title="Đóng kết quả để quét món mới"
+                className="ml-auto inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-[10px] font-semibold text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-3 w-3" />
+                Đóng
+              </button>
+            )}
           </div>
           <h2 className="mt-1.5 text-base font-extrabold leading-snug text-slate-900">
             {product.extraction.product_name}

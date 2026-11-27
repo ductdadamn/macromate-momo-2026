@@ -24,10 +24,12 @@ export function MoMoPocketBar() {
   const pocketItems = useMacroMateStore((s) => s.pocketItems);
   const weeklyBudgetVnd = useMacroMateStore((s) => s.weeklyBudgetVnd);
   const weeklyProteinGoalG = useMacroMateStore((s) => s.weeklyProteinGoalG);
+  const hasConfiguredTargets = useMacroMateStore((s) => s.hasConfiguredTargets);
   const showJudgeDemo = useMacroMateStore((s) => s.showJudgeDemo);
   const toggleJudgeDemo = useMacroMateStore((s) => s.toggleJudgeDemo);
 
   const isDemoOn = hydrated ? showJudgeDemo : false;
+  const showTracker = hydrated ? hasConfiguredTargets : false;
 
   const activePersona: PersonaMode = hydrated ? personaMode : "gym";
   const items = hydrated ? pocketItems : [];
@@ -69,7 +71,7 @@ export function MoMoPocketBar() {
                 </span>
               </div>
               <p className="text-[10px] text-slate-500">
-                Trợ lý đi chợ thông minh trong 3 giây
+                Trợ lý đi chợ &amp; soi dinh dưỡng
               </p>
             </div>
           </Link>
@@ -90,56 +92,60 @@ export function MoMoPocketBar() {
               <Beaker className="h-4 w-4" />
             </button>
 
-            <Link
-              href="/pocket"
-              className="flex items-center gap-1.5 rounded-xl bg-pink-50/90 px-2.5 py-1.5 text-right ring-1 ring-pink-200 transition hover:bg-pink-100"
-            >
-              <Wallet className="h-3.5 w-3.5 text-[#a50064]" />
-              <div className="leading-tight">
-                <div className="text-[10px] font-semibold text-[#a50064]">
-                  Ví Đi Chợ
+            {showTracker && (
+              <Link
+                href="/pocket"
+                className="flex items-center gap-1.5 rounded-xl bg-pink-50/90 px-2.5 py-1.5 text-right ring-1 ring-pink-200 transition hover:bg-pink-100"
+              >
+                <Wallet className="h-3.5 w-3.5 text-[#a50064]" />
+                <div className="leading-tight">
+                  <div className="text-[10px] font-semibold text-[#a50064]">
+                    Ví Đi Chợ
+                  </div>
+                  <div className="text-xs font-bold text-slate-900">
+                    {formatCompactVnd(totalSpent)}/{formatCompactVnd(budget)}
+                  </div>
                 </div>
-                <div className="text-xs font-bold text-slate-900">
-                  {formatCompactVnd(totalSpent)}/{formatCompactVnd(budget)}
-                </div>
+              </Link>
+            )}
+          </div>
+        </div>
+
+        {/* Mini progress bars (only shown after user sets up weekly targets) */}
+        {showTracker && (
+          <div className="mt-2 grid grid-cols-2 gap-2 text-[10px]">
+            <div className="rounded-lg bg-slate-50 px-2 py-1 ring-1 ring-slate-200/70">
+              <div className="flex items-center justify-between text-slate-600">
+                <span>Ngân sách tuần</span>
+                <span className="font-bold text-slate-900">{budgetPct}%</span>
               </div>
-            </Link>
-          </div>
-        </div>
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                <div
+                  className={cn(
+                    "h-full rounded-full transition-all duration-300",
+                    budgetPct > 95 ? "bg-rose-500" : "bg-[#d82d8b]"
+                  )}
+                  style={{ width: `${budgetPct}%` }}
+                />
+              </div>
+            </div>
 
-        {/* Mini progress bars */}
-        <div className="mt-2 grid grid-cols-2 gap-2 text-[10px]">
-          <div className="rounded-lg bg-slate-50 px-2 py-1 ring-1 ring-slate-200/70">
-            <div className="flex items-center justify-between text-slate-600">
-              <span>Ngân sách tuần</span>
-              <span className="font-bold text-slate-900">{budgetPct}%</span>
-            </div>
-            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-              <div
-                className={cn(
-                  "h-full rounded-full transition-all duration-300",
-                  budgetPct > 95 ? "bg-rose-500" : "bg-[#d82d8b]"
-                )}
-                style={{ width: `${budgetPct}%` }}
-              />
+            <div className="rounded-lg bg-slate-50 px-2 py-1 ring-1 ring-slate-200/70">
+              <div className="flex items-center justify-between text-slate-600">
+                <span>
+                  Đạm tuần ({Math.round(totalProtein)}/{proteinGoal}g)
+                </span>
+                <span className="font-bold text-emerald-700">{proteinPct}%</span>
+              </div>
+              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                <div
+                  className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                  style={{ width: `${proteinPct}%` }}
+                />
+              </div>
             </div>
           </div>
-
-          <div className="rounded-lg bg-slate-50 px-2 py-1 ring-1 ring-slate-200/70">
-            <div className="flex items-center justify-between text-slate-600">
-              <span>
-                Đạm tuần ({Math.round(totalProtein)}/{proteinGoal}g)
-              </span>
-              <span className="font-bold text-emerald-700">{proteinPct}%</span>
-            </div>
-            <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-              <div
-                className="h-full rounded-full bg-emerald-500 transition-all duration-300"
-                style={{ width: `${proteinPct}%` }}
-              />
-            </div>
-          </div>
-        </div>
+        )}
 
         {/* Persona 1-tap switcher */}
         <div className="mt-2 flex items-center justify-between gap-1.5">
@@ -171,7 +177,7 @@ export function MoMoPocketBar() {
             })}
           </div>
 
-          {totalSaved > 0 && (
+          {showTracker && totalSaved > 0 && (
             <div className="rounded-xl bg-emerald-50 px-2 py-1.5 text-[10px] font-bold text-emerald-700 ring-1 ring-emerald-200">
               Lời {formatCompactVnd(totalSaved)}
             </div>
