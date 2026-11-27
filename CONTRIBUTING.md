@@ -9,15 +9,15 @@
 
 ```bash
 # 1. Clone repo về máy
-git clone <URL_REPO_GITHUB>
-cd momo_chan
+git clone https://github.com/ductdadamn/macromate-momo-2026.git
+cd macromate-momo-2026
 
 # 2. Cài đặt thư viện
 npm install
 
 # 3. Tạo file biến môi trường local (KHÔNG commit file này)
 cp .env.example .env.local
-# Mở .env.local và dán GEMINI_API_KEY (nhắn trưởng nhóm hoặc lấy free key trên Google AI Studio)
+# Mở .env.local và dán GEMINI_API_KEY (tạo free key bằng Gmail cá nhân trên Google AI Studio — mặc định có 500 lượt/ngày với gemini-3.5-flash-lite)
 
 # 4. Chạy test kiểm tra & bật dev server
 npm test
@@ -64,6 +64,6 @@ Mở `http://localhost:3000` (hoặc mở IP LAN trên điện thoại nếu cù
 
 ## 4. Checklist Trước Khi Nộp Bài (03/12/2026)
 
-- [ ] Link Vercel công khai chạy ổn định trên cả điện thoại và laptop (không lỗi 500/504).
+- [x] Đã deploy live lên Vercel từ nhánh `main` (tắt Deployment Protection để BGK truy cập công khai, kiểm tra lại sau mỗi PR merge).
 - [ ] `npm test && npm run typecheck && npm run build` pass 100% ở nhánh `main`.
 - [ ] Đủ 5 deliverables: Live URL, PDF Hướng dẫn 1 trang A4, Source `.zip` (không chứa `node_modules`, `.next`, `.env.local`), Slide PDF <= 10 trang, Video MP4 <= 3 phút.

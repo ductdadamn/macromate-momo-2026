@@ -107,8 +107,8 @@ Cho phép đổi chế độ ngay trên thanh điều hướng hoặc trên từ
 ## 4. Nguyên tắc Kiến trúc Vàng & Công thức Toán học Chuẩn hóa
 
 ### 4.1. Nguyên tắc Vàng: `"AI Extracts, TypeScript Calculates"`
-* **Gemini 2.5 Flash CHỈ làm 4 việc:**
-  1. Trích xuất con số thô trên nhãn dinh dưỡng (`nutrition_basis`, `serving_size`, `calories`, `protein_g`, `carbs_g`, `sugar_g`, `fat_g`, `saturated_fat_g`, `sodium_mg`, `net_amount`, `pack_count`) và tem giá (`raw_price_vnd`, `promo_type`, `buy_x`, `get_y`).
+* **Gemini Flash AI (`gemini-3.5-flash-lite` → `3.6-flash` → `3.8-flash`) CHỈ làm 4 việc:**
+  1. Trích xuất con số thô trên nhãn dinh dưỡng (`nutrition_basis`, `serving_size`, `calories`, `protein_g`, `carbs_g`, `sugar_g`, `fat_g`, `saturated_fat_g`, `sodium_mg`, `net_amount`, `pack_count`) và tem giá (`raw_price_vnd`, `promo_type`, `buy_x`, `get_y`). Nếu nhãn không ghi tách riêng dòng Đường, bắt buộc trả `sugar_g: null` (UI hiển thị `Không ghi`, không tự điền `0g`).
   2. Phân loại đúng `category_id` trong 10 ngành hàng chuẩn của MacroMate.
   3. Đề xuất mảng `common_pack_options` hợp lý nếu thiếu khối lượng tịnh.
   4. Tạo nhận xét định tính tiếng Việt sắc bén (`nutri_trap_warning`, `marketing_claims_check`, `summary_verdict`).
@@ -195,9 +195,9 @@ Làm tròn `1` chữ số thập phân khi hiển thị (riêng `total_calories`
 * **Framework:** Next.js 15+ (App Router, TypeScript `strict: true`).
 * **Styling & UI:** Tailwind CSS + `shadcn/ui` + `lucide-react`. Thiết kế **Mobile-First** (tối ưu khung `max-w-md mx-auto` có responsive tốt trên desktop cho BGK chấm bài, tông màu lấy cảm hứng năng động & tin cậy, có badge nhận diện *MoMo Grocery Pocket*).
 * **State Management:** `zustand` kết hợp middleware `persist` lưu vào `localStorage` (lưu `personaMode`, `scanHistory`, `compareIds`, `pocketItems`, `weeklyBudgetVnd`, `weeklyProteinGoalG`).
-* **AI SDK:** `@google/genai` (chính thức từ Google), model mặc định **`gemini-2.5-flash`**, dùng `responseMimeType: "application/json"` + `responseSchema` để ép Structured Output chuẩn xác.
-* **Validation & Testing:** `zod` (validate input API & response từ Gemini) + `vitest` (unit test toàn bộ `nutrition-math.ts`).
-* **Deployment:** Vercel (kèm `GEMINI_API_KEY` trong Environment Variables; tuyệt đối không lộ key ra client bundle).
+* **AI SDK:** `@google/genai` (chính thức từ Google), chuỗi failover đa model **`gemini-3.5-flash-lite` → `gemini-3.6-flash` → `gemini-3.8-flash`**, dùng `ThinkingLevel.LOW`, `responseMimeType: "application/json"` + `responseSchema` để ép Structured Output chuẩn xác và tối ưu tốc độ (~`3.6s`).
+* **Validation & Testing:** `zod` (validate input API & response từ Gemini) + `vitest` (17/17 unit test pass cho `nutrition-math.ts` & `compare-engine.ts`).
+* **Deployment:** Vercel (kèm `GEMINI_API_KEY` trong Environment Variables, `maxDuration = 60` cho `/api/scan`; tuyệt đối không lộ key ra client bundle).
 
 ### 5.2. Xử lý Ảnh Bắt Buộc Phía Client (`src/lib/image-compress.ts`)
 > **Ràng buộc hạ tầng cực kỳ quan trọng:** Camera điện thoại hiện đại chụp ảnh nặng `4MB–10MB`. Vercel Serverless Functions giới hạn body payload tối đa `4.5MB`. Hơn nữa, người dùng trong siêu thị thường dùng mạng 4G chập chờn.
@@ -306,7 +306,7 @@ momo_chan/
     │   ├── compare/page.tsx          # Compare Mode: So kèo đối đầu 2-3 sản phẩm
     │   ├── pocket/page.tsx           # Ví Đi Chợ Tuần (MoMo Grocery Pocket) & Lịch sử quét
     │   └── api/
-    │       └── scan/route.ts         # POST: Nhận ảnh đã nén -> Gọi Gemini 2.5 Flash Structured Output
+    │       └── scan/route.ts         # POST: Nhận ảnh đã nén -> Gọi Gemini Failover Structured Output (maxDuration=60)
     ├── types/
     │   └── macromate.ts              # Toàn bộ TypeScript interfaces & Zod schemas
     ├── data/
@@ -317,7 +317,7 @@ momo_chan/
     │   ├── nutrition-math.ts         # Pure functions: scale, effectivePrice, Hero Metrics, Grade S-D
     │   ├── nutrition-math.test.ts    # Bộ Vitest kiểm thử đầy đủ mọi edge case
     │   ├── compare-engine.ts         # Xác định Vua Kinh Tế, Vua Đạm Sạch, Chốt Kèo & tiết kiệm tháng
-    │   ├── gemini-scanner.ts         # Prompt engineering tiếng Việt + responseSchema Gemini 2.5 Flash
+    │   ├── gemini-scanner.ts         # Prompt engineering tiếng Việt + responseSchema + Failover 3.5-lite/3.6/3.8
     │   └── image-compress.ts         # Client-side resize <=1280px & JPEG compression (<350KB)
     ├── store/
     │   └── use-macromate-store.ts    # Zustand store (persisted localStorage)
@@ -352,9 +352,9 @@ momo_chan/
 
 | Ngày | Mục tiêu chính | Đầu ra cụ thể |
 | :--- | :--- | :--- |
-| **Ngày 1 (25/11)** | Khởi tạo dự án & Core Math | Scaffold Next.js + Tailwind + shadcn/ui; viết `types`, `category-benchmarks.ts`, `fresh-foods-vn.ts`, `nutrition-math.ts` + **100% pass Vitest**. |
-| **Ngày 2 (26/11)** | Gemini Vision Pipeline & Client Compression | Hoàn thiện `image-compress.ts`, `gemini-scanner.ts` (Prompt + `responseSchema`), `/api/scan`; test thực tế với 10–15 ảnh chụp nhãn VN khó (nhãn phụ mờ, khẩu phần lắt léo, tem mua 2 tặng 1). |
-| **Ngày 3 (27/11)** | UI Quét Kép, Quick Price & Deploy sớm | Hoàn thiện `scanner-workspace`, `analysis-result-card` (3 Hero Metrics + 1-Tap Chips + Nutri-Trap), `fresh-food-picker`; **deploy bản đầu tiên lên Vercel** để test trên điện thoại thật. *(Lưu ý: Nhớ hoàn tất đăng ký đội thi & hỏi đáp đề thi trước 23:59 ngày 27/11).* |
+| **Ngày 1 (25/11)** | ✅ Khởi tạo dự án & Core Math | Scaffold Next.js + Tailwind v4; viết `types`, `category-benchmarks.ts`, `fresh-foods-vn.ts`, `nutrition-math.ts` + **100% pass Vitest**. |
+| **Ngày 2 (26/11)** | ✅ Gemini Failover & Deploy Vercel | Hoàn thiện `image-compress.ts`, `gemini-scanner.ts` (Failover `3.5-lite → 3.6 → 3.8`, `ThinkingLevel.LOW`), `/api/scan`, `hasSugarData`, repo GitHub + **deploy live lên Vercel thành công**. |
+| **Ngày 3 (27/11)** | 🔄 Đăng ký đội thi & Dựng khung Pitch/Video | Hoàn tất khung Slide 10 trang + Video 3 phút; kiểm tra đăng ký đội thi trước `23:59` ngày 27/11; Zam & Zang bắt đầu chuốt UX và test thực địa. |
 | **Ngày 4 (28/11)** | Compare Mode & MoMo Pocket Shell | Hoàn thiện `compare-board.tsx` (So kèo 2–3 món + huy hiệu), `momo-pocket-bar.tsx`, trang `/pocket` (Ví Đi Chợ Tuần + 3 Persona Modes). |
 | **Ngày 5 (29/11)** | Judge Demo Mode & Chuốt UX Mobile | Tạo 4 bộ ảnh/kịch bản mẫu sắc nét cho `judge-demo-shelf.tsx`; tối ưu thao tác 1 ngón tay, tốc độ phản hồi, trạng thái loading sinh động. |
 | **Ngày 6 (30/11)** | Test Thực địa Siêu thị & Quay Video | Mang điện thoại chạy bản Vercel ra WinMart/BHX/Aeon test thực tế bằng 4G; quay footage màn hình + cảnh cầm sản phẩm trên kệ để dựng **Video Demo <= 3 phút**. |
