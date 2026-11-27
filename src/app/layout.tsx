@@ -1,6 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { BottomNav } from "@/components/bottom-nav";
+import {
+  DemoModeSync,
+  JudgeSidebarToggle,
+} from "@/components/demo-mode-sync";
 import { MoMoPocketBar } from "@/components/momo-pocket-bar";
 import "./globals.css";
 
@@ -69,20 +73,15 @@ export default function RootLayout({
                 </ul>
               </div>
 
-              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-950">
-                <div className="font-extrabold">Gợi ý test nhanh cho BGK:</div>
-                <p className="mt-1 leading-relaxed text-emerald-900">
-                  Ngay bên dưới phần Quét Camera là{" "}
-                  <strong>4 Kịch bản Kệ Hàng Mẫu 1-Click</strong> để trải nghiệm
-                  đầy đủ <em>Soi nhãn → Bấm Chip 0ms → So Kèo → Chốt Ví MoMo</em>{" "}
-                  ngay trên máy tính.
-                </p>
-              </div>
+              <JudgeSidebarToggle />
             </div>
           </aside>
 
           {/* Mobile App Frame */}
           <div className="flex min-h-screen w-full max-w-[460px] flex-col overflow-hidden bg-slate-50 shadow-xl lg:min-h-[calc(100vh-2rem)] lg:rounded-3xl lg:border lg:border-slate-200">
+            <Suspense fallback={null}>
+              <DemoModeSync />
+            </Suspense>
             <MoMoPocketBar />
             <main className="flex-1 space-y-4 p-3.5 pb-6">{children}</main>
             <BottomNav />

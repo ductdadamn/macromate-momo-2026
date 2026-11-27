@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Beaker, Scale, Sparkles } from "lucide-react";
+import { ArrowRight, Beaker, EyeOff, Scale, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { JUDGE_DEMO_SCENARIOS } from "@/data/judge-demo-items";
 import { cn } from "@/lib/utils";
@@ -11,6 +11,7 @@ export function JudgeDemoShelf() {
   const router = useRouter();
   const setCurrentProduct = useMacroMateStore((s) => s.setCurrentProduct);
   const loadCompareSet = useMacroMateStore((s) => s.loadCompareSet);
+  const setShowJudgeDemo = useMacroMateStore((s) => s.setShowJudgeDemo);
 
   const handleRunScenario = (scenario: JudgeDemoScenario) => {
     const products = scenario.items.map((item) => item.product);
@@ -26,7 +27,7 @@ export function JudgeDemoShelf() {
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-1.5">
             <Beaker className="h-4 w-4 text-[#d82d8b]" />
@@ -39,6 +40,15 @@ export function JudgeDemoShelf() {
             chạy trọn vẹn luồng phân tích & so kèo!
           </p>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setShowJudgeDemo(false)}
+          className="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-slate-500 ring-1 ring-slate-200 hover:bg-slate-50 hover:text-slate-800"
+        >
+          <EyeOff className="h-3 w-3" />
+          Ẩn
+        </button>
       </div>
 
       <div className="mt-3 space-y-2.5">

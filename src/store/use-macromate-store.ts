@@ -15,6 +15,7 @@ interface MacroMateState {
   personaMode: PersonaMode;
   weeklyBudgetVnd: number;
   weeklyProteinGoalG: number;
+  showJudgeDemo: boolean;
 
   currentProduct: AnalyzedProduct | null;
   scanHistory: AnalyzedProduct[];
@@ -24,6 +25,8 @@ interface MacroMateState {
   setHasHydrated: (hydrated: boolean) => void;
   setPersonaMode: (mode: PersonaMode) => void;
   setWeeklyTargets: (budgetVnd: number, proteinGoalG: number) => void;
+  setShowJudgeDemo: (show: boolean) => void;
+  toggleJudgeDemo: () => void;
 
   setCurrentProduct: (product: AnalyzedProduct, saveToHistory?: boolean) => void;
   updateCurrentPriceOverride: (priceOverride: PriceOverride | null) => void;
@@ -55,6 +58,7 @@ export const useMacroMateStore = create<MacroMateState>()(
       personaMode: "gym",
       weeklyBudgetVnd: 600_000,
       weeklyProteinGoalG: 840,
+      showJudgeDemo: false,
 
       currentProduct: null,
       scanHistory: [],
@@ -70,6 +74,11 @@ export const useMacroMateStore = create<MacroMateState>()(
           weeklyBudgetVnd: Math.max(50_000, Math.round(budgetVnd)),
           weeklyProteinGoalG: Math.max(50, Math.round(proteinGoalG)),
         }),
+
+      setShowJudgeDemo: (show) => set({ showJudgeDemo: show }),
+
+      toggleJudgeDemo: () =>
+        set((state) => ({ showJudgeDemo: !state.showJudgeDemo })),
 
       setCurrentProduct: (product, saveToHistory = true) =>
         set((state) => ({
@@ -201,6 +210,7 @@ export const useMacroMateStore = create<MacroMateState>()(
         personaMode: state.personaMode,
         weeklyBudgetVnd: state.weeklyBudgetVnd,
         weeklyProteinGoalG: state.weeklyProteinGoalG,
+        showJudgeDemo: state.showJudgeDemo,
         currentProduct: state.currentProduct,
         scanHistory: state.scanHistory,
         compareItems: state.compareItems,

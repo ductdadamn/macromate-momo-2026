@@ -29,10 +29,13 @@ export function CompareBoard() {
   const clearCompare = useMacroMateStore((s) => s.clearCompare);
   const loadCompareSet = useMacroMateStore((s) => s.loadCompareSet);
   const addToPocket = useMacroMateStore((s) => s.addToPocket);
+  const showJudgeDemo = useMacroMateStore((s) => s.showJudgeDemo);
+  const setShowJudgeDemo = useMacroMateStore((s) => s.setShowJudgeDemo);
 
   const [addedId, setAddedId] = useState<string | null>(null);
 
   const activePersona = hydrated ? personaMode : "gym";
+  const isDemoOn = hydrated ? showJudgeDemo : false;
   const items = hydrated ? compareItems : [];
   const history = hydrated ? scanHistory : [];
 
@@ -87,26 +90,28 @@ export function CompareBoard() {
         )}
       </div>
 
-      {/* Quick 1-click Demo Battles bar */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
-        <div className="text-[11px] font-bold text-slate-700">
-          Nạp nhanh kèo mẫu siêu thị VN:
+      {/* Quick 1-click Demo Battles bar (visible only when Demo Mode is enabled) */}
+      {isDemoOn && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
+          <div className="text-[11px] font-bold text-slate-700">
+            Nạp nhanh kèo mẫu siêu thị VN:
+          </div>
+          <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
+            {demoBattles.map((battle) => (
+              <button
+                key={battle.id}
+                type="button"
+                onClick={() =>
+                  loadCompareSet(battle.items.map((x) => x.product))
+                }
+                className="shrink-0 rounded-xl bg-pink-50 px-3 py-1.5 text-[11px] font-bold text-[#a50064] ring-1 ring-pink-200 transition hover:bg-pink-100"
+              >
+                ⚡ {battle.titleVi}
+              </button>
+            ))}
+          </div>
         </div>
-        <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto pb-0.5">
-          {demoBattles.map((battle) => (
-            <button
-              key={battle.id}
-              type="button"
-              onClick={() =>
-                loadCompareSet(battle.items.map((x) => x.product))
-              }
-              className="shrink-0 rounded-xl bg-pink-50 px-3 py-1.5 text-[11px] font-bold text-[#a50064] ring-1 ring-pink-200 transition hover:bg-pink-100"
-            >
-              ⚡ {battle.titleVi}
-            </button>
-          ))}
-        </div>
-      </div>
+      )}
 
       {items.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
@@ -115,15 +120,27 @@ export function CompareBoard() {
             Chưa có món nào trên bàn cân
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            Chọn một kèo mẫu ở trên, hoặc quay lại màn hình Quét Kệ để chụp/chọn
-            2–3 món đưa vào so kèo.
+            {isDemoOn
+              ? "Chọn một kèo mẫu ở trên, hoặc quay lại màn hình Quét Kệ để chụp/chọn 2–3 món đưa vào so kèo."
+              : "Quay lại màn hình Quét Kệ hoặc tab Chợ Tươi Sống để chọn 2–3 món đưa vào so kèo."}
           </p>
-          <Link
-            href="/"
-            className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white"
-          >
-            Quay lại Quét Kệ
-          </Link>
+          <div className="mt-4 flex flex-col items-center gap-2">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-bold text-white"
+            >
+              Quay lại Quét Kệ
+            </Link>
+            {!isDemoOn && hydrated && (
+              <button
+                type="button"
+                onClick={() => setShowJudgeDemo(true)}
+                className="text-[11px] font-medium text-slate-400 underline decoration-dotted underline-offset-2 hover:text-slate-600"
+              >
+                Hoặc bật chế độ Kệ Hàng Mẫu BGK
+              </button>
+            )}
+          </div>
         </div>
       ) : (
         <>

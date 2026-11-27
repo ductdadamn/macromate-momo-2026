@@ -1,6 +1,6 @@
 "use client";
 
-import { Flame, GraduationCap, Leaf, Sparkles, Wallet } from "lucide-react";
+import { Beaker, Flame, GraduationCap, Leaf, Sparkles, Wallet } from "lucide-react";
 import Link from "next/link";
 import { getEffectiveProductMetrics } from "@/lib/nutrition-math";
 import { cn, formatCompactVnd } from "@/lib/utils";
@@ -24,6 +24,10 @@ export function MoMoPocketBar() {
   const pocketItems = useMacroMateStore((s) => s.pocketItems);
   const weeklyBudgetVnd = useMacroMateStore((s) => s.weeklyBudgetVnd);
   const weeklyProteinGoalG = useMacroMateStore((s) => s.weeklyProteinGoalG);
+  const showJudgeDemo = useMacroMateStore((s) => s.showJudgeDemo);
+  const toggleJudgeDemo = useMacroMateStore((s) => s.toggleJudgeDemo);
+
+  const isDemoOn = hydrated ? showJudgeDemo : false;
 
   const activePersona: PersonaMode = hydrated ? personaMode : "gym";
   const items = hydrated ? pocketItems : [];
@@ -70,20 +74,37 @@ export function MoMoPocketBar() {
             </div>
           </Link>
 
-          <Link
-            href="/pocket"
-            className="flex items-center gap-1.5 rounded-xl bg-pink-50/90 px-2.5 py-1.5 text-right ring-1 ring-pink-200 transition hover:bg-pink-100"
-          >
-            <Wallet className="h-3.5 w-3.5 text-[#a50064]" />
-            <div className="leading-tight">
-              <div className="text-[10px] font-semibold text-[#a50064]">
-                Ví Đi Chợ
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleJudgeDemo}
+              aria-label="Bật/tắt chế độ Demo BGK"
+              title={isDemoOn ? "Ẩn Kệ Hàng Mẫu BGK" : "Bật Kệ Hàng Mẫu BGK"}
+              className={cn(
+                "flex h-8 w-8 items-center justify-center rounded-xl transition",
+                isDemoOn
+                  ? "bg-pink-50 text-[#a50064] ring-1 ring-pink-300"
+                  : "text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              )}
+            >
+              <Beaker className="h-4 w-4" />
+            </button>
+
+            <Link
+              href="/pocket"
+              className="flex items-center gap-1.5 rounded-xl bg-pink-50/90 px-2.5 py-1.5 text-right ring-1 ring-pink-200 transition hover:bg-pink-100"
+            >
+              <Wallet className="h-3.5 w-3.5 text-[#a50064]" />
+              <div className="leading-tight">
+                <div className="text-[10px] font-semibold text-[#a50064]">
+                  Ví Đi Chợ
+                </div>
+                <div className="text-xs font-bold text-slate-900">
+                  {formatCompactVnd(totalSpent)}/{formatCompactVnd(budget)}
+                </div>
               </div>
-              <div className="text-xs font-bold text-slate-900">
-                {formatCompactVnd(totalSpent)}/{formatCompactVnd(budget)}
-              </div>
-            </div>
-          </Link>
+            </Link>
+          </div>
         </div>
 
         {/* Mini progress bars */}
