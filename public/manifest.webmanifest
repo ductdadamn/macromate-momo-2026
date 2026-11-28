@@ -1,0 +1,18 @@
+{
+  "name": "MacroMate — Trợ lý Đi Chợ & Soi Dinh Dưỡng",
+  "short_name": "MacroMate",
+  "description": "Trợ lý AI ra quyết định nhanh chóng tại kệ hàng siêu thị & chợ Việt Nam.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f8fafc",
+  "theme_color": "#d82d8b",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

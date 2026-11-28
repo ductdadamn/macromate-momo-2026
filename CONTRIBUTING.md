@@ -59,14 +59,15 @@ Mở `http://localhost:3000` (hoặc mở IP LAN trên điện thoại nếu cù
 
 | Thành viên | Vai trò chính | Đầu việc ưu tiên |
 | :--- | :--- | :--- |
-| **Viet** | Product, Pitch Deck & Video Demo | Thiết kế **Slide PDF <= 10 trang** (*cố định luôn cho Chung kết 11/12!*), viết **PDF Hướng dẫn 1 trang A4**, quay thực địa siêu thị & dựng **Video Demo <= 3 phút**, kiểm soát tiến độ `AGENT.md` và nộp bài trước 18:00 ngày 03/12. |
-| **Zam** | Frontend, Mobile UX & Judge Demo | Chuốt giao diện Mobile-first 1 ngón tay (Quét Kệ, Compare Mode, Ví Đi Chợ Tuần), tối ưu trải nghiệm 4 kịch bản Kệ Hàng Mẫu 1-Click cho BGK trên cả laptop và điện thoại. |
-| **Zang** | AI Pipeline, Dữ liệu VN & Deploy | Tinh chỉnh prompt Gemini đọc nhãn phụ/tem giá khó với ảnh chụp siêu thị thật, kiểm tra failover đa model & dữ liệu benchmark/chợ VN, deploy Vercel, đóng gói `.zip` sạch & đảm bảo `npm test && npm run build` pass 100%. |
+| **Viet** | Product, Pitch Deck & Video Demo | Thiết kế **Slide PDF <= 10 trang** (*cố định luôn cho Chung kết 11/12!*), viết **PDF Hướng dẫn 1 trang A4**, quay thực địa siêu thị (cả bản Web PWA & Mobile App) & dựng **Video Demo <= 3 phút**, kiểm soát tiến độ `AGENT.md` và nộp bài trước 18:00 ngày 03/12. |
+| **Zam** | Mobile App (`mobile/` Expo) & Mobile UX | Phát triển & chuốt trải nghiệm bản **Expo React Native (`mobile/`)** gọi API `https://macromate-momo.vercel.app/api/scan`, test trên Expo Go & xuất file `.apk` Android (`eas build -p android --profile preview`). |
+| **Zang** | Web PWA, AI Pipeline & Thực địa | Tinh chỉnh prompt Gemini (nhãn phụ mờ, Trans Fat ẩn, tem khuyến mãi), tối ưu **Web PWA** cho BGK trên `https://macromate-momo.vercel.app/`, kiểm tra `npm test && npm run build` pass 100% và đóng gói `.zip` sạch. |
 
 ---
 
 ## 4. Checklist Trước Khi Nộp Bài (03/12/2026)
 
 - [x] Đã deploy live lên Vercel từ nhánh `main`: https://macromate-momo.vercel.app/ (tắt Deployment Protection để BGK truy cập công khai, kiểm tra lại sau mỗi PR merge).
+- [ ] Cả bản **Web PWA** (root) lẫn **Expo Mobile App** (`cd mobile && npm run typecheck`) đều sạch lỗi.
 - [ ] `npm test && npm run typecheck && npm run build` pass 100% ở nhánh `main`.
-- [ ] Đủ 5 deliverables: Live URL, PDF Hướng dẫn 1 trang A4, Source `.zip` (không chứa `node_modules`, `.next`, `.env.local`), Slide PDF <= 10 trang, Video MP4 <= 3 phút.
+- [ ] Đủ 5 deliverables: Live URL, PDF Hướng dẫn 1 trang A4, Source `.zip` (không chứa `node_modules`, `.next`, `.env.local`), Slide PDF <= 10 trang, Video MP4 <= 3 phút (kèm link tải `.apk` dự phòng nếu kịp).

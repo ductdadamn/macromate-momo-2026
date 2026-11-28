@@ -294,11 +294,21 @@ export interface ScanExtractionResult {
 ```text
 momo_chan/
 ├── AGENT.md                          # Tài liệu kiến trúc & quy ước (file này)
-├── README.md                         # Hướng dẫn cài đặt, biến môi trường, khai báo AI/thư viện
+├── CONTRIBUTING.md                   # Quy ước Git PR & phân công Viet, Zam, Zang
+├── README.md                         # Hướng dẫn cài đặt (macOS/Linux/Windows), Vercel & khai báo AI
 ├── package.json
 ├── next.config.ts
 ├── vitest.config.ts
 ├── .env.example                      # GEMINI_API_KEY=...
+├── scripts/
+│   └── sync-mobile-core.mjs          # Đồng bộ lõi TypeScript sang mobile/src/core/
+├── public/
+│   ├── icon.svg                      # App icon cho PWA
+│   └── manifest.webmanifest          # Cấu hình cài đặt PWA standalone trên iOS/Android
+├── mobile/                           # Ứng dụng Expo (React Native + TypeScript) dùng chung API Vercel
+│   ├── App.tsx                       # Entry app với SafeArea + Header + 3 tab (Quét Kệ / So Kèo / Ví)
+│   ├── app.json & eas.json           # Cấu hình quyền Camera/Ảnh & build .apk Android
+│   └── src/                          # core/ (synced), api/, store/, screens/
 └── src/
     ├── app/
     │   ├── layout.tsx                # Mobile-first shell + Bottom Nav + MoMo Pocket Header

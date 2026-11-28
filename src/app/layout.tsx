@@ -11,13 +11,24 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "MacroMate — Trợ lý Đi Chợ & Soi Dinh Dưỡng | MoMo Tech Contest 2026",
   description:
-    "Trợ lý AI ra quyết định tại kệ hàng siêu thị & chợ Việt Nam trong 3 giây: quy đổi VNĐ/10g Protein, phát hiện bẫy đường ẩn, so kèo đối đầu và tối ưu ngân sách Ví Đi Chợ Tuần.",
+    "Trợ lý AI ra quyết định nhanh chóng tại kệ hàng siêu thị & chợ Việt Nam: quy đổi VNĐ/10g Protein, phát hiện bẫy đường & chất béo xấu ẩn, so kèo đối đầu và tối ưu ngân sách Ví Đi Chợ Tuần.",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: "/icon.svg",
+    apple: "/icon.svg",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "MacroMate",
+  },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
+  viewportFit: "cover",
   themeColor: "#d82d8b",
 };
 
@@ -28,7 +39,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="vi">
-      <body className="min-h-screen bg-slate-100 text-slate-900 antialiased">
+      <body className="min-h-screen overflow-x-clip bg-slate-100 text-slate-900 antialiased">
         <div className="mx-auto flex min-h-screen max-w-6xl justify-center gap-6 lg:px-6 lg:py-4">
           {/* Desktop Judge Quick Guide Companion */}
           <aside className="hidden w-80 shrink-0 lg:block">
@@ -83,7 +94,7 @@ export default function RootLayout({
               <DemoModeSync />
             </Suspense>
             <MoMoPocketBar />
-            <main className="flex-1 space-y-4 p-3.5 pb-6">{children}</main>
+            <main className="min-w-0 flex-1 space-y-4 overflow-x-clip p-3.5 pb-6">{children}</main>
             <BottomNav />
           </div>
         </div>

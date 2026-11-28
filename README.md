@@ -31,10 +31,11 @@ Sản phẩm tham dự **MoMo Tech Contest 2026** (*Imagine the Future Workspace
 
 ## Kiến trúc & Công nghệ (`"AI Extracts, TypeScript Calculates"`)
 
-* **Framework:** Next.js 15 (App Router, TypeScript `strict: true`)
-* **Styling & UI:** Tailwind CSS v4, Lucide Icons
-* **State Management:** Zustand (`persist` vào `localStorage`)
-* **AI Vision:** Google Gemini API (`@google/genai`) với chuỗi model dự phòng **`gemini-3.5-flash-lite` → `gemini-3.6-flash` → `gemini-3.8-flash`** (500 lượt/ngày trên Free Tier cho model chính), `ThinkingLevel.LOW`, `responseSchema` JSON chặt chẽ và hiển thị động đúng `modelUsed` trên UI. Toàn bộ phép toán quy đổi khẩu phần, khuyến mãi `Mua X tặng Y`, `VNĐ / 10g Protein`, `Protein Density %` và xếp hạng `S/A/B/C/D` được thực thi bằng TypeScript thuần ([src/lib/nutrition-math.ts](./src/lib/nutrition-math.ts)) có **17/17 Unit Test pass** bằng **Vitest**.
+* **Dual-Track Frontend (Web PWA + Native Mobile App):**
+  * **Web PWA (Thư mục gốc `src/`):** Next.js 15 (App Router, TypeScript `strict: true`), Tailwind CSS v4, cài được full màn hình lên iOS/Android qua `manifest.webmanifest`.
+  * **Mobile App (`mobile/`):** Expo (React Native + TypeScript) dùng chung toàn bộ lõi toán học & dữ liệu VN (`scripts/sync-mobile-core.mjs`), gọi trực tiếp `/api/scan` trên Vercel. Xem hướng dẫn chạy tại [mobile/README.md](./mobile/README.md).
+* **State Management:** Zustand (`persist` vào `localStorage` trên Web / `AsyncStorage` trên Mobile)
+* **AI Vision:** Google Gemini API (`@google/genai`) với chuỗi model dự phòng **`gemini-3.5-flash-lite` → `gemini-3.6-flash` → `gemini-3.8-flash`** (500 lượt/ngày trên Free Tier cho model chính), `ThinkingLevel.LOW`, `responseSchema` JSON chặt chẽ và hiển thị động đúng `modelUsed` trên UI. Toàn bộ phép toán quy đổi khẩu phần, khuyến mãi `Mua X tặng Y`, `VNĐ / 10g Protein`, `Protein Density %` và xếp hạng `S/A/B/C/D` được thực thi bằng TypeScript thuần ([src/lib/nutrition-math.ts](./src/lib/nutrition-math.ts)) có **19/19 Unit Test pass** bằng **Vitest**.
 * **Validation:** Zod
 
 ---

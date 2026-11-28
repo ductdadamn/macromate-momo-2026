@@ -15,6 +15,7 @@ interface MacroMateState {
   personaMode: PersonaMode;
   weeklyBudgetVnd: number;
   weeklyProteinGoalG: number;
+  hasConfiguredTargets: boolean;
   showJudgeDemo: boolean;
 
   currentProduct: AnalyzedProduct | null;
@@ -25,10 +26,12 @@ interface MacroMateState {
   setHasHydrated: (hydrated: boolean) => void;
   setPersonaMode: (mode: PersonaMode) => void;
   setWeeklyTargets: (budgetVnd: number, proteinGoalG: number) => void;
+  setHasConfiguredTargets: (configured: boolean) => void;
   setShowJudgeDemo: (show: boolean) => void;
   toggleJudgeDemo: () => void;
 
   setCurrentProduct: (product: AnalyzedProduct, saveToHistory?: boolean) => void;
+  clearCurrentProduct: () => void;
   updateCurrentPriceOverride: (priceOverride: PriceOverride | null) => void;
   updateCurrentPackOverride: (packOverride: PackOverride | null) => void;
 
@@ -58,6 +61,7 @@ export const useMacroMateStore = create<MacroMateState>()(
       personaMode: "gym",
       weeklyBudgetVnd: 600_000,
       weeklyProteinGoalG: 840,
+      hasConfiguredTargets: false,
       showJudgeDemo: false,
 
       currentProduct: null,
@@ -73,7 +77,11 @@ export const useMacroMateStore = create<MacroMateState>()(
         set({
           weeklyBudgetVnd: Math.max(50_000, Math.round(budgetVnd)),
           weeklyProteinGoalG: Math.max(50, Math.round(proteinGoalG)),
+          hasConfiguredTargets: true,
         }),
+
+      setHasConfiguredTargets: (configured) =>
+        set({ hasConfiguredTargets: configured }),
 
       setShowJudgeDemo: (show) => set({ showJudgeDemo: show }),
 
@@ -87,6 +95,8 @@ export const useMacroMateStore = create<MacroMateState>()(
             ? upsertHistory(state.scanHistory, product)
             : state.scanHistory,
         })),
+
+      clearCurrentProduct: () => set({ currentProduct: null }),
 
       updateCurrentPriceOverride: (priceOverride) =>
         set((state) => {
@@ -210,8 +220,8 @@ export const useMacroMateStore = create<MacroMateState>()(
         personaMode: state.personaMode,
         weeklyBudgetVnd: state.weeklyBudgetVnd,
         weeklyProteinGoalG: state.weeklyProteinGoalG,
+        hasConfiguredTargets: state.hasConfiguredTargets,
         showJudgeDemo: state.showJudgeDemo,
-        currentProduct: state.currentProduct,
         scanHistory: state.scanHistory,
         compareItems: state.compareItems,
         pocketItems: state.pocketItems,
