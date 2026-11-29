@@ -4,6 +4,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -87,20 +88,33 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
   const handleOpenCamera = async () => {
     if (images.length >= 3) return;
     setErrorMsg(null);
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
+    const showCameraPermissionAlert = () =>
       Alert.alert(
         "Cần quyền Camera",
         "Vui lòng cấp quyền Camera trong Cài đặt để chụp nhãn thực phẩm."
       );
-      return;
-    }
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.9 });
-    if (res.canceled || !res.assets[0]) return;
     try {
+      // Expo ImagePicker requests camera permission as part of its Android launch.
+      if (Platform.OS !== "android") {
+        const permission = await ImagePicker.requestCameraPermissionsAsync();
+        if (!permission.granted) {
+          showCameraPermissionAlert();
+          return;
+        }
+      }
+      const res = await ImagePicker.launchCameraAsync({ quality: 0.9 });
+      if (res.canceled || !res.assets[0]) return;
       const compressed = await compressMobileImage(res.assets[0].uri);
       setImages((prev) => [...prev, compressed].slice(0, 3));
     } catch (e) {
+      if (
+        e instanceof Error &&
+        "code" in e &&
+        e.code === "ERR_USER_REJECTED_PERMISSIONS"
+      ) {
+        showCameraPermissionAlert();
+        return;
+      }
       setErrorMsg(e instanceof Error ? e.message : "Lỗi xử lý ảnh.");
     }
   };

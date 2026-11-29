@@ -2,7 +2,7 @@
   "expo": {
     "name": "MacroMate",
     "slug": "macromate-momo",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "icon": "./assets/icon.png",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
@@ -17,13 +17,14 @@
     },
     "android": {
       "package": "vn.momo.contest.macromate",
-      "versionCode": 2,
+      "versionCode": 3,
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.READ_MEDIA_IMAGES"
       ]
     },
     "plugins": [
+      "./plugins/withOptionalCamera",
       [
         "expo-image-picker",
         {
