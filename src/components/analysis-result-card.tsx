@@ -135,7 +135,7 @@ export function AnalysisResultCard({
         : "Kịch bản mẫu BGK";
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section data-appear className="shelf-ticket p-5 sm:p-8">
       {/* Header & Grade */}
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
@@ -159,7 +159,7 @@ export function AnalysisResultCard({
               </button>
             )}
           </div>
-          <h2 className="mt-2 text-lg font-extrabold leading-snug text-slate-900">
+          <h2 className="mt-2 text-xl font-black leading-snug tracking-tight text-[var(--ink)] sm:text-2xl">
             {product.extraction.product_name}
           </h2>
           <p className="mt-1 text-[13px] text-slate-500">
@@ -186,7 +186,7 @@ export function AnalysisResultCard({
         <div className="flex flex-col items-center">
           <div
             className={cn(
-              "flex h-16 w-16 flex-col items-center justify-center rounded-2xl border shadow-sm",
+              "flex h-16 w-16 flex-col items-center justify-center rounded-2xl border",
               gradeStyle.bg,
               gradeStyle.text,
               gradeStyle.border
@@ -205,12 +205,12 @@ export function AnalysisResultCard({
 
       {/* Hero Metrics (Spacious Native Hierarchy) */}
       <div className="mt-4 space-y-2.5">
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-slate-900 p-3.5 text-white">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-y-2 border-dashed border-[#dedbd2] py-6 text-[var(--ink)] sm:py-8">
           <div>
-            <div className="text-xs font-medium text-slate-300">
+            <div className="text-xs font-medium text-[#546254]">
               Chi phí / 10g Đạm
             </div>
-            <div className="mt-0.5 text-2xl font-black tracking-tight text-emerald-400">
+            <div className="mt-0.5 text-5xl font-black tracking-[-0.06em] text-[#206c44] tabular-nums sm:text-6xl">
               {metrics.costPer10gProtein !== null
                 ? formatVnd(metrics.costPer10gProtein)
                 : metrics.hasPrice
@@ -218,7 +218,7 @@ export function AnalysisResultCard({
                   : "Nhập giá"}
             </div>
           </div>
-          <div className="text-right text-xs text-slate-300">
+          <div className="text-right text-xs text-[#546254]">
             {metrics.benchmarkDiffPct !== null
               ? metrics.benchmarkDiffPct <= 0
                 ? `Rẻ hơn kệ ${Math.abs(metrics.benchmarkDiffPct)}%`
@@ -228,7 +228,7 @@ export function AnalysisResultCard({
         </div>
 
         <div className="grid grid-cols-2 gap-2.5">
-          <div className="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200">
+          <div className="rounded-2xl bg-[#f4f6ef] p-3 ring-1 ring-[#e1e7d7]">
             <div className="text-xs font-semibold text-slate-500">
               Mật độ Protein
             </div>
@@ -257,7 +257,7 @@ export function AnalysisResultCard({
             </div>
           </div>
 
-          <div className="rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200">
+          <div className="rounded-2xl bg-[#f4f6ef] p-3 ring-1 ring-[#e1e7d7]">
             <div className="text-xs font-semibold text-slate-500">
               Tổng Đạm &amp; Giá
             </div>
@@ -309,7 +309,7 @@ export function AnalysisResultCard({
                   className={cn(
                     "rounded-xl px-3 py-2 text-[13px] font-bold transition",
                     selected
-                      ? "bg-slate-900 text-white shadow-sm"
+                      ? "bg-slate-900 text-white"
                       : "bg-white text-slate-700 ring-1 ring-slate-300 hover:bg-slate-100"
                   )}
                 >
@@ -430,9 +430,9 @@ export function AnalysisResultCard({
             {metrics.totalCalories}
           </div>
         </div>
-        <div className="rounded-xl bg-emerald-50 px-2 py-2 ring-1 ring-emerald-200/80">
-          <div className="text-xs text-emerald-700">Đạm</div>
-          <div className="mt-0.5 text-[15px] font-extrabold text-emerald-800">
+        <div className="rounded-xl bg-[#f5ebfa] px-2 py-2 ring-1 ring-[#ead8f1]">
+          <div className="text-xs text-[#6a347d]">Đạm</div>
+          <div className="mt-0.5 text-[15px] font-extrabold text-[#6a347d]">
             {metrics.totalProteinG}g
           </div>
         </div>
@@ -594,7 +594,7 @@ export function AnalysisResultCard({
         <button
           type="button"
           onClick={handleAddPocket}
-          className="flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#d82d8b] to-[#a50064] py-3 text-sm font-bold text-white shadow-sm transition hover:opacity-95 active:scale-[0.99]"
+          className="flex min-h-12 items-center justify-center gap-1.5 rounded-xl bg-[var(--warm-soft)] px-2 py-3 text-sm font-extrabold text-[var(--ink)] transition hover:bg-[#ffe4d1] active:scale-[0.99]"
         >
           {justAddedPocket ? (
             <>

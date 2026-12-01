@@ -1,7 +1,8 @@
 "use client";
 
-import { Beaker, Flame, GraduationCap, Leaf, Sparkles, Wallet } from "lucide-react";
+import { Beaker, Flame, GraduationCap, Leaf, Wallet } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { getEffectiveProductMetrics } from "@/lib/nutrition-math";
 import { cn, formatCompactVnd } from "@/lib/utils";
 import { useMacroMateStore } from "@/store/use-macromate-store";
@@ -18,6 +19,7 @@ const PERSONA_OPTIONS: Array<{
 ];
 
 export function MoMoPocketBar() {
+  const pathname = usePathname();
   const hydrated = useMacroMateStore((s) => s._hasHydrated);
   const personaMode = useMacroMateStore((s) => s.personaMode);
   const setPersonaMode = useMacroMateStore((s) => s.setPersonaMode);
@@ -29,7 +31,7 @@ export function MoMoPocketBar() {
   const toggleJudgeDemo = useMacroMateStore((s) => s.toggleJudgeDemo);
 
   const isDemoOn = hydrated ? showJudgeDemo : false;
-  const showTracker = hydrated ? hasConfiguredTargets : false;
+  const showTracker = hydrated && hasConfiguredTargets && pathname !== "/pocket";
 
   const activePersona: PersonaMode = hydrated ? personaMode : "gym";
   const items = hydrated ? pocketItems : [];
@@ -54,36 +56,18 @@ export function MoMoPocketBar() {
   );
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
-      <div className="px-4 pt-3 pb-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#d82d8b] to-[#a50064] text-white shadow-sm">
-              <Sparkles className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-base font-extrabold tracking-tight text-slate-900">
-                  MacroMate
-                </span>
-                <span className="rounded-full bg-pink-50 px-2 py-0.5 text-[11px] font-bold text-[#a50064] ring-1 ring-pink-200">
-                  MoMo
-                </span>
-              </div>
-              <p className="text-xs text-slate-500">
-                Trợ lý đi chợ &amp; soi dinh dưỡng
-              </p>
-            </div>
-          </Link>
-
-          <div className="flex items-center gap-1.5">
+    <div>
+      <div className="mx-auto grid max-w-[76rem] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 px-3.5 pt-2 sm:px-6 sm:pt-3 lg:px-8">
+        <div className="col-start-2 row-start-1 flex min-w-0 items-center gap-2">
+          <div className="ml-auto flex items-center gap-1.5">
             <button
               type="button"
               onClick={toggleJudgeDemo}
               aria-label="Bật/tắt chế độ Demo BGK"
+              aria-pressed={isDemoOn}
               title={isDemoOn ? "Ẩn Kệ Hàng Mẫu BGK" : "Bật Kệ Hàng Mẫu BGK"}
               className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-xl transition",
+                "flex size-10 shrink-0 items-center justify-center rounded-xl transition",
                 isDemoOn
                   ? "bg-pink-50 text-[#a50064] ring-1 ring-pink-300"
                   : "text-slate-400 hover:bg-slate-100 hover:text-slate-600"
@@ -95,10 +79,11 @@ export function MoMoPocketBar() {
             {showTracker && (
               <Link
                 href="/pocket"
-                className="flex items-center gap-1.5 rounded-xl bg-pink-50/90 px-3 py-1.5 text-right ring-1 ring-pink-200 transition hover:bg-pink-100"
+                aria-label="Ví Đi Chợ"
+                className="flex min-h-10 items-center gap-1.5 rounded-xl bg-pink-50/90 px-2 py-1 text-right ring-1 ring-pink-200 transition hover:bg-pink-100"
               >
                 <Wallet className="h-4 w-4 text-[#a50064]" />
-                <div className="leading-tight">
+                <div className="hidden leading-tight md:block">
                   <div className="text-[11px] font-semibold text-[#a50064]">
                     Ví Đi Chợ
                   </div>
@@ -113,7 +98,7 @@ export function MoMoPocketBar() {
 
         {/* Mini progress bars (only shown after user sets up weekly targets) */}
         {showTracker && (
-          <div className="mt-2.5 grid grid-cols-2 gap-2 text-xs">
+          <div className="col-span-2 row-start-2 mt-2 grid grid-cols-2 gap-2 text-xs">
             <div className="rounded-xl bg-slate-50 px-2.5 py-1.5 ring-1 ring-slate-200/70">
               <div className="flex items-center justify-between text-slate-600">
                 <span>Ngân sách</span>
@@ -148,8 +133,8 @@ export function MoMoPocketBar() {
         )}
 
         {/* Persona 1-tap switcher */}
-        <div className="mt-2.5 flex items-center justify-between gap-2">
-          <div className="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1">
+        <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-2">
+          <div role="group" aria-label="Mục tiêu dinh dưỡng" className="grid min-w-0 flex-1 grid-cols-3 gap-1 rounded-full bg-[#f5f4ef] p-1 sm:max-w-[27rem]">
             {PERSONA_OPTIONS.map((opt) => {
               const Icon = opt.icon;
               const isActive = activePersona === opt.id;
@@ -158,17 +143,18 @@ export function MoMoPocketBar() {
                   key={opt.id}
                   type="button"
                   onClick={() => setPersonaMode(opt.id)}
+                  aria-pressed={isActive}
                   className={cn(
-                    "flex items-center justify-center gap-1.5 rounded-lg py-2 text-[13px] font-bold transition",
+                    "flex min-h-9 items-center justify-center gap-1 rounded-full px-0.5 py-1 text-[11px] font-bold transition sm:gap-1.5 sm:px-1 sm:text-[13px]",
                     isActive
-                      ? "bg-white text-slate-900 shadow-sm"
+                      ? "bg-white text-[var(--accent)]"
                       : "text-slate-500 hover:text-slate-800"
                   )}
                 >
                   <Icon
                     className={cn(
                       "h-3.5 w-3.5",
-                      isActive ? "text-[#d82d8b]" : "text-slate-400"
+                      isActive ? "text-[var(--accent)]" : "text-slate-500"
                     )}
                   />
                   <span>{opt.label}</span>
@@ -178,12 +164,12 @@ export function MoMoPocketBar() {
           </div>
 
           {showTracker && totalSaved > 0 && (
-            <div className="rounded-xl bg-emerald-50 px-2.5 py-2 text-xs font-bold text-emerald-700 ring-1 ring-emerald-200">
+            <div className="hidden rounded-xl bg-emerald-50 px-2.5 py-2 text-xs sm:block font-bold text-emerald-700 ring-1 ring-emerald-200">
               Lời {formatCompactVnd(totalSaved)}
             </div>
           )}
         </div>
       </div>
-    </header>
+    </div>
   );
 }

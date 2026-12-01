@@ -1,7 +1,8 @@
+import { MotionView, Pressable } from "../components/Motion";
+import { colors, panelRadius } from "../theme";
 import React, { useState } from "react";
 import {
   Modal,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -49,10 +50,16 @@ export function PocketScreen({ onNavigateScan }: PocketScreenProps) {
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text accessibilityRole="header" style={styles.pageTitle}>Mua đủ. Trong tầm.</Text>
+      {hasConfiguredTargets && <MotionView style={{paddingVertical:12,gap:4}}>
+        <Text style={styles.sub}>{totalSpent > weeklyBudgetVnd ? "Vượt ngân sách tuần" : "Ngân sách còn lại"}</Text>
+        <Text accessibilityLiveRegion="polite" style={{fontSize:44,fontWeight:"900",letterSpacing:-2,color:totalSpent > weeklyBudgetVnd ? "#be123c" : colors.green}}>{formatVnd(Math.abs(weeklyBudgetVnd-totalSpent))}</Text>
+        <Text style={{color:colors.plum,fontWeight:"700"}}>{Math.round(totalProtein)} / {weeklyProteinGoalG} g đạm tuần này</Text>
+      </MotionView>}
       {!hasConfiguredTargets ? (
         <View style={styles.card}>
           <Text style={styles.title}>
-            💳 Thiết lập Ví Đi Chợ Tuần (Tùy chọn)
+            Đặt mục tiêu tuần
           </Text>
           <Text style={styles.sub}>
             Đặt hạn mức chi tiêu & mục tiêu Đạm tuần để hiện thanh theo dõi
@@ -112,10 +119,10 @@ export function PocketScreen({ onNavigateScan }: PocketScreenProps) {
           </Pressable>
         </View>
       ) : (
-        <View style={styles.momoBanner}>
+        <MotionView style={styles.momoBanner}>
           <View style={styles.spaceBetween}>
             <View>
-              <Text style={styles.momoTitle}>💳 Ví Đi Chợ Tuần (MoMo)</Text>
+              <Text style={styles.momoTitle}>Mục tiêu tuần</Text>
               <Text style={styles.momoSub}>
                 Theo dõi chi tiêu & lượng Đạm tích lũy
               </Text>
@@ -128,7 +135,7 @@ export function PocketScreen({ onNavigateScan }: PocketScreenProps) {
                 setEditing((v) => !v);
               }}
             >
-              <Text style={styles.settingText}>⚙️</Text>
+              <Text style={styles.settingText}>Chỉnh</Text>
             </Pressable>
           </View>
 
@@ -175,6 +182,8 @@ export function PocketScreen({ onNavigateScan }: PocketScreenProps) {
             </View>
           )}
 
+          <GoalBar label="Ngân sách" value={totalSpent} target={weeklyBudgetVnd} color={colors.orange} />
+          <GoalBar label="Lượng đạm" value={totalProtein} target={weeklyProteinGoalG} color={colors.plum} />
           <View style={styles.momoStatsRow}>
             <View style={styles.momoStatCell}>
               <Text style={styles.momoStatLabel}>Đã chọn</Text>
@@ -191,13 +200,13 @@ export function PocketScreen({ onNavigateScan }: PocketScreenProps) {
               <Text style={styles.momoStatVal}>{formatVnd(totalSaved)}</Text>
             </View>
           </View>
-        </View>
+        </MotionView>
       )}
 
       <View style={styles.card}>
         <View style={styles.spaceBetween}>
           <Text style={styles.title}>
-            Giỏ hàng đã chốt ({pocketItems.length})
+            Phiếu đi chợ ({pocketItems.length})
           </Text>
           {pocketItems.length > 0 && (
             <Pressable onPress={clearPocket}>
@@ -223,7 +232,7 @@ export function PocketScreen({ onNavigateScan }: PocketScreenProps) {
               return (
                 <View key={item.id} style={styles.basketItem}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.itemName} numberOfLines={1}>
+                    <Text style={styles.itemName}>
                       [{m.grade}] {item.product.extraction.product_name}
                     </Text>
                     <Text style={styles.sub}>
@@ -253,13 +262,18 @@ export function PocketScreen({ onNavigateScan }: PocketScreenProps) {
               );
             })}
 
+            <View style={{borderTopWidth:1,borderStyle:"dashed",borderColor:colors.strongLine,paddingVertical:16}}>
+              <Text style={styles.sub}>Tổng chi phí</Text>
+              <Text style={{fontSize:30,fontWeight:"900",color:colors.ink}}>{formatVnd(totalSpent)}</Text>
+            </View>
             <Pressable
               style={styles.pinkBtn}
               onPress={() => setShowMoMoModal(true)}
             >
               <Text style={styles.pinkBtnText}>
-                ✨ Lưu Chi Tiêu & Thanh Toán MoMo
+                Xem tóm tắt MoMo
               </Text>
+                  <Text accessible={false} style={{color:colors.ink,backgroundColor:"#ffb88f",width:32,height:32,borderRadius:16,textAlign:"center",lineHeight:32,fontSize:20}}>↗</Text>
             </Pressable>
           </View>
         )}
@@ -267,7 +281,7 @@ export function PocketScreen({ onNavigateScan }: PocketScreenProps) {
 
       {scanHistory.length > 0 && (
         <View style={styles.card}>
-          <Text style={styles.title}>🕒 Lịch sử quét gần đây</Text>
+          <Text style={styles.title}>Lịch sử quét gần đây</Text>
           {scanHistory.slice(0, 5).map((item) => {
             const m = getEffectiveProductMetrics(item, personaMode);
             return (
@@ -289,14 +303,14 @@ export function PocketScreen({ onNavigateScan }: PocketScreenProps) {
         </View>
       )}
 
-      <Modal visible={showMoMoModal} transparent animationType="slide">
+      <Modal visible={showMoMoModal} transparent animationType="none" onRequestClose={() => setShowMoMoModal(false)}>
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
+          <MotionView style={styles.modalCard}>
             <Text style={styles.modalTitle}>
-              ✅ Tóm tắt Chi tiêu Siêu thị MoMo
+              Tóm tắt chi tiêu MoMo
             </Text>
             <Text style={styles.sub}>
-              Ghi nhận vào mục Ăn uống lành mạnh trên Ví MoMo:
+              Mô phỏng ghi nhận vào mục Ăn uống lành mạnh trên Ví MoMo.
             </Text>
             <View style={styles.modalSummary}>
               <Text style={styles.modalLine}>
@@ -315,62 +329,93 @@ export function PocketScreen({ onNavigateScan }: PocketScreenProps) {
             >
               <Text style={styles.btnDarkText}>Đóng mô phỏng</Text>
             </Pressable>
-          </View>
+          </MotionView>
         </View>
       </Modal>
     </ScrollView>
   );
 }
 
+function GoalBar({ label, value, target, color }: { label: string; value: number; target: number; color: string }) {
+  const percent = Math.max(0, Math.min(100, Math.round(value / Math.max(1, target) * 100)));
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: percent }}
+      style={styles.goalBar}
+    >
+      <View style={styles.spaceBetween}>
+        <Text style={styles.momoStatLabel}>{label}</Text>
+        <Text style={styles.goalPercent}>{percent}%</Text>
+      </View>
+      <View style={styles.goalTrack}>
+        <View style={[styles.goalFill, { width: `${percent}%`, backgroundColor: color }]} />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f8fafc" },
+  goalBar: { backgroundColor: colors.paper, borderRadius: 14, padding: 10, gap: 6 },
+  goalPercent: { color: colors.ink, fontSize: 12, fontWeight: "800" },
+  goalTrack: { height: 6, borderRadius: 3, backgroundColor: colors.line, overflow: "hidden" },
+  goalFill: { height: "100%", borderRadius: 3 },
+  pageTitle: { fontSize: 28, fontWeight: "800", letterSpacing: -0.8, color: colors.ink },
+  container: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: 14, gap: 12, paddingBottom: 28 },
   card: {
-    backgroundColor: "#ffffff",
-    borderRadius: 18,
+    backgroundColor: colors.paper,
+    borderRadius: panelRadius,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: colors.line,
     gap: 10,
   },
-  title: { fontSize: 16, fontWeight: "800", color: "#0f172a" },
-  sub: { fontSize: 13, color: "#64748b", lineHeight: 19 },
+  title: { fontSize: 16, fontWeight: "800", color: colors.ink },
+  sub: { fontSize: 13, color: colors.muted, lineHeight: 19 },
   presetRow: { flexDirection: "row", gap: 8 },
   presetCard: {
     flex: 1,
-    backgroundColor: "#f8fafc",
+    backgroundColor: colors.canvas,
     borderRadius: 12,
     padding: 10,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: colors.line,
   },
-  presetTitle: { fontSize: 14, fontWeight: "800", color: "#0f172a" },
-  presetSub: { fontSize: 11, color: "#64748b", marginTop: 2 },
+  presetTitle: { fontSize: 14, fontWeight: "800", color: colors.ink },
+  presetSub: { fontSize: 11, color: colors.muted, marginTop: 2 },
   twoCol: { flexDirection: "row", gap: 10 },
-  inputLabel: { fontSize: 12, fontWeight: "600", color: "#475569", marginBottom: 4 },
+  inputLabel: { fontSize: 12, fontWeight: "600", color: colors.muted, marginBottom: 4 },
   input: {
     flex: 1,
     minHeight: 46,
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.paper,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: colors.strongLine,
     borderRadius: 12,
     paddingHorizontal: 12,
     fontSize: 15,
     fontWeight: "700",
-    color: "#0f172a",
+    color: colors.ink,
   },
   pinkBtn: {
+    borderWidth: 2,
+    borderColor: "#ffb88f",
+    flexDirection: "row",
+    gap: 12,
+    paddingHorizontal: 18,
     minHeight: 48,
-    backgroundColor: "#d82d8b",
+    backgroundColor: colors.action,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
   },
-  pinkBtnText: { fontSize: 15, fontWeight: "800", color: "#ffffff" },
+  pinkBtnText: { flexShrink: 1, fontSize: 15, fontWeight: "800", color: colors.paper },
   momoBanner: {
-    backgroundColor: "#a50064",
-    borderRadius: 18,
+    backgroundColor: colors.greenSoft,
+    borderRadius: panelRadius,
     padding: 16,
     gap: 12,
   },
@@ -379,77 +424,76 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
   },
-  momoTitle: { fontSize: 16, fontWeight: "800", color: "#ffffff" },
-  momoSub: { fontSize: 12, color: "#fbcfe8" },
+  momoTitle: { fontSize: 16, fontWeight: "800", color: colors.ink },
+  momoSub: { fontSize: 12, color: colors.muted },
   settingBtn: {
-    backgroundColor: "rgba(255,255,255,0.2)",
+    backgroundColor: colors.paper,
     padding: 8,
     borderRadius: 10,
   },
-  settingText: { fontSize: 16 },
+  settingText: { fontSize: 13, fontWeight: "700", color: colors.green },
   editPanel: { gap: 8 },
   btnDark: {
     minHeight: 44,
     paddingHorizontal: 16,
-    backgroundColor: "#0f172a",
+    backgroundColor: colors.ink,
     borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
   },
-  btnDarkText: { color: "#ffffff", fontSize: 14, fontWeight: "700" },
+  btnDarkText: { color: colors.paper, fontSize: 14, fontWeight: "700" },
   hideTopBtn: {
     minHeight: 44,
     paddingHorizontal: 12,
-    backgroundColor: "rgba(255,255,255,0.22)",
+    backgroundColor: colors.paper,
     borderRadius: 12,
     justifyContent: "center",
   },
-  hideTopText: { color: "#ffffff", fontSize: 13, fontWeight: "700" },
+  hideTopText: { color: colors.ink, fontSize: 13, fontWeight: "700" },
   momoStatsRow: { flexDirection: "row", gap: 8 },
   momoStatCell: {
     flex: 1,
-    backgroundColor: "rgba(255,255,255,0.16)",
+    backgroundColor: colors.paper,
     borderRadius: 12,
     padding: 10,
     alignItems: "center",
   },
-  momoStatLabel: { fontSize: 12, color: "#fbcfe8" },
-  momoStatVal: { fontSize: 15, fontWeight: "900", color: "#ffffff", marginTop: 2 },
+  momoStatLabel: { fontSize: 12, color: colors.muted },
+  momoStatVal: { fontSize: 15, fontWeight: "900", color: colors.green, marginTop: 2 },
   clearText: { fontSize: 13, fontWeight: "700", color: "#e11d48" },
   basketItem: {
     flexDirection: "row",
     alignItems: "center",
     gap: 10,
-    backgroundColor: "#f8fafc",
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#e2e8f0",
+    backgroundColor: colors.paper,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderColor: colors.line,
   },
-  itemName: { fontSize: 14, fontWeight: "700", color: "#0f172a" },
+  itemName: { fontSize: 14, fontWeight: "700", color: colors.ink },
   qtyRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   qtyBtn: {
-    width: 34,
-    height: 34,
+    width: 44,
+    height: 44,
     borderRadius: 10,
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.paper,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: colors.strongLine,
     alignItems: "center",
     justifyContent: "center",
   },
-  qtyBtnText: { fontSize: 16, fontWeight: "800", color: "#0f172a" },
-  qtyVal: { fontSize: 14, fontWeight: "800", color: "#0f172a" },
+  qtyBtnText: { fontSize: 16, fontWeight: "800", color: colors.ink },
+  qtyVal: { fontSize: 14, fontWeight: "800", color: colors.ink },
   historyRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#f8fafc",
+    backgroundColor: colors.canvas,
     padding: 12,
     borderRadius: 12,
   },
-  historyName: { flex: 1, fontSize: 14, fontWeight: "600", color: "#0f172a" },
-  historyGrade: { fontSize: 13, fontWeight: "800", color: "#047857" },
+  historyName: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.ink },
+  historyGrade: { fontSize: 13, fontWeight: "800", color: colors.green },
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.5)",
@@ -457,17 +501,17 @@ const styles = StyleSheet.create({
     padding: 16,
   },
   modalCard: {
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.paper,
     borderRadius: 20,
     padding: 20,
     gap: 12,
   },
-  modalTitle: { fontSize: 17, fontWeight: "800", color: "#a50064" },
+  modalTitle: { fontSize: 17, fontWeight: "800", color: colors.orange },
   modalSummary: {
-    backgroundColor: "#fdf2f8",
+    backgroundColor: colors.orangeSoft,
     borderRadius: 14,
     padding: 14,
     gap: 6,
   },
-  modalLine: { fontSize: 14, fontWeight: "700", color: "#0f172a" },
+  modalLine: { fontSize: 14, fontWeight: "700", color: colors.ink },
 });

@@ -1,3 +1,5 @@
+import { MotionView, Pressable } from "../components/Motion";
+import { colors, panelRadius } from "../theme";
 import * as ImagePicker from "expo-image-picker";
 import React, { useMemo, useState } from "react";
 import {
@@ -5,7 +7,6 @@ import {
   Alert,
   Image,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -216,6 +217,14 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
+      {!currentProduct && (
+        <View style={styles.scanIntro}>
+          <Text accessibilityRole="header" style={styles.pageTitle}>
+            Quét nhãn.{"\n"}<Text style={styles.pageAccent}>Tính tiền đạm.</Text>
+          </Text>
+          <Text style={styles.introBody}>Chụp bảng dinh dưỡng và tem giá để so chi phí cho mỗi 10 g đạm.</Text>
+        </View>
+      )}
       {/* Collapsed Scanner Trigger when viewing a result */}
       {currentProduct && !scannerExpanded ? (
         <Pressable
@@ -223,7 +232,7 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
           onPress={() => setScannerExpanded(true)}
         >
           <Text style={styles.collapsedBtnText}>
-            📷 Quét sản phẩm khác / Mở Chợ Tươi
+            Quét sản phẩm khác / Mở Chợ Tươi
           </Text>
         </Pressable>
       ) : (
@@ -249,7 +258,7 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
                   tab === "scan" && styles.tabTextActive,
                 ]}
               >
-                📷 Quét Siêu Thị (AI)
+                Quét siêu thị
               </Text>
             </Pressable>
             <Pressable
@@ -262,7 +271,7 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
                   tab === "fresh" && styles.tabTextActive,
                 ]}
               >
-                🥬 Chợ Tươi Sống
+                Chợ Tươi Sống
               </Text>
             </Pressable>
           </View>
@@ -277,12 +286,12 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
                   <Text style={styles.tipLink}>
                     {showTips
                       ? "Ẩn mẹo chụp rõ 3 bước"
-                      : "? Xem mẹo chụp rõ để AI đọc chuẩn"}
+                      : "Mẹo chụp ảnh"}
                   </Text>
                 </Pressable>
 
                 {showTips && (
-                  <View style={styles.tipsBox}>
+                  <MotionView style={styles.tipsBox}>
                     <Text style={styles.tipItem}>
                       1. Bảng thành phần dinh dưỡng (bắt buộc)
                     </Text>
@@ -292,25 +301,25 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
                     <Text style={styles.tipItem}>
                       3. Chỗ ghi khối lượng / thể tích thực (tùy chọn)
                     </Text>
-                  </View>
+                  </MotionView>
                 )}
 
-                <View style={styles.btnRow}>
+                <Image source={require("../../assets/scan-groceries-cinnamon.png")} accessibilityIgnoresInvertColors style={styles.capturePhoto} />
+                <View style={styles.captureDock}>
                   <Pressable
-                    style={styles.btnDark}
-                    onPress={handleOpenCamera}
-                  >
-                    <Text style={styles.btnDarkText}>Mở Camera</Text>
-                  </Pressable>
-                  <Pressable
-                    style={styles.btnOutline}
+                    style={styles.dockSide}
                     onPress={handleOpenGallery}
                   >
-                    <Text style={styles.btnOutlineText}>
-                      Chọn ảnh ({images.length}/3)
-                    </Text>
+                    <Text style={styles.dockLabel}>Chọn ảnh</Text>
                   </Pressable>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Mở Camera" style={styles.shutter} onPress={handleOpenCamera}>
+                    <View style={styles.shutterInner}>
+                      <View accessible={false} style={styles.cameraIcon}><View style={styles.cameraLens} /></View>
+                    </View>
+                  </Pressable>
+                  <View style={styles.dockSide}><Text style={styles.dockCount}>{images.length}/3</Text><Text style={styles.dockLabel}>Ảnh đã chọn</Text></View>
                 </View>
+                <Text style={styles.tipLink}>Chụp ảnh</Text>
 
                 {images.length > 0 && (
                   <View style={styles.previewRow}>
@@ -345,7 +354,7 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
                     value={quickPrice}
                     onChangeText={setQuickPrice}
                     placeholder="VD: 32000 (VNĐ)"
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={colors.muted}
                   />
                   <Pressable
                     style={[
@@ -409,7 +418,7 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
                 onPress={handleScan}
               >
                 {scanning ? (
-                  <ActivityIndicator color="#ffffff" />
+                  <ActivityIndicator color={colors.paper} />
                 ) : (
                   <Text style={styles.primaryBtnText}>
                     ✨ Phân tích Macro & Giá ngay
@@ -427,7 +436,7 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
                 value={freshQuery}
                 onChangeText={setFreshQuery}
                 placeholder="Tìm ức gà, trứng, đậu phụ, cá basa..."
-                placeholderTextColor="#94a3b8"
+                placeholderTextColor={colors.muted}
               />
               <ScrollView
                 horizontal
@@ -529,7 +538,7 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
 
       {/* Active Result Card */}
       {currentProduct && currentMetrics && (
-        <View style={styles.card}>
+        <MotionView key={currentProduct.id} style={styles.card}>
           <View style={styles.spaceBetween}>
             <View style={{ flex: 1, paddingRight: 10 }}>
               <View style={styles.badgeRow}>
@@ -575,7 +584,7 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
               <Text style={styles.heroValue}>
                 {currentMetrics.costPer10gProtein !== null
                   ? formatVnd(currentMetrics.costPer10gProtein)
-                  : "Quá ít đạm"}
+                  : currentMetrics.hasPrice ? "Quá ít đạm" : "Nhập giá"}
               </Text>
             </View>
             <Text style={styles.heroBench}>
@@ -596,7 +605,7 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
             </View>
             <View style={styles.subMetric}>
               <Text style={styles.subLabel}>Tổng Đạm & Giá</Text>
-              <Text style={[styles.subValue, { color: "#047857" }]}>
+              <Text style={[styles.subValue, { color: colors.green }]}>
                 {currentMetrics.totalProteinG}g •{" "}
                 {currentMetrics.hasPrice
                   ? formatVnd(currentMetrics.effectivePriceVnd)
@@ -734,14 +743,14 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
                 {currentMetrics.totalCalories}
               </Text>
             </View>
-            <View style={[styles.macroCell, { backgroundColor: "#ecfdf5" }]}>
-              <Text style={[styles.macroLabel, { color: "#047857" }]}>Đạm</Text>
+            <View style={[styles.macroCell, { backgroundColor: colors.plumSoft }]}>
+              <Text style={[styles.macroLabel, { color: colors.plum }]}>Đạm</Text>
               <Text style={[styles.macroVal, { color: "#065f46" }]}>
                 {currentMetrics.totalProteinG}g
               </Text>
             </View>
-            <View style={styles.macroCell}>
-              <Text style={styles.macroLabel}>Tinh bột</Text>
+            <View style={[styles.macroCell, { backgroundColor: colors.blueSoft }]}>
+              <Text style={[styles.macroLabel, { color: colors.blue }]}>Tinh bột</Text>
               <Text style={styles.macroVal}>
                 {currentMetrics.totalCarbsG}g
               </Text>
@@ -754,8 +763,8 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
                   : "Không ghi"}
               </Text>
             </View>
-            <View style={styles.macroCell}>
-              <Text style={styles.macroLabel}>Chất béo</Text>
+            <View style={[styles.macroCell, { backgroundColor: colors.greenSoft }]}>
+              <Text style={[styles.macroLabel, { color: colors.green }]}>Chất béo</Text>
               <Text style={styles.macroVal}>{currentMetrics.totalFatG}g</Text>
             </View>
             <View style={styles.macroCell}>
@@ -815,7 +824,7 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
                 showToast("Đã thêm vào bảng So Kèo!");
               }}
             >
-              <Text style={styles.btnOutlineText}>⚖️ Đưa vào So Kèo</Text>
+              <Text style={styles.btnOutlineText}>Đưa vào So Kèo</Text>
             </Pressable>
             <Pressable
               style={styles.btnPink}
@@ -824,18 +833,18 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
                 showToast("Đã chốt bỏ Ví Đi Chợ!");
               }}
             >
-              <Text style={styles.btnDarkText}>🛍️ Chốt bỏ giỏ</Text>
+              <Text style={styles.btnDarkText}>Chốt bỏ giỏ</Text>
             </Pressable>
           </View>
-        </View>
+        </MotionView>
       )}
 
       {/* Discreet Judge Demo Shelf */}
       {showJudgeDemo ? (
-        <View style={styles.card}>
+        <MotionView style={styles.card}>
           <View style={styles.spaceBetween}>
             <Text style={styles.sectionTitle}>
-              🧪 Kệ Hàng Mẫu 1-Click (BGK)
+              Kệ Hàng Mẫu
             </Text>
             <Pressable onPress={() => setShowJudgeDemo(false)}>
               <Text style={styles.closeText}>Ẩn</Text>
@@ -865,14 +874,14 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
               </Pressable>
             </View>
           ))}
-        </View>
+        </MotionView>
       ) : (
         <Pressable
           style={styles.demoTrigger}
           onPress={() => setShowJudgeDemo(true)}
         >
           <Text style={styles.demoTriggerText}>
-            🧪 Dành cho BGK: Bật Kệ Hàng Mẫu 1-Click
+            Mở kệ hàng mẫu
           </Text>
         </Pressable>
       )}
@@ -881,30 +890,43 @@ export function ScanScreen({ onNavigateCompare }: ScanScreenProps) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#f8fafc" },
+  capturePhoto: {width:"100%",height:190,borderTopLeftRadius:20,borderTopRightRadius:20,resizeMode:"cover",marginBottom:-10},
+  captureDock: {flexDirection:"row",alignItems:"center",justifyContent:"space-between",backgroundColor:"#664632",borderBottomLeftRadius:20,borderBottomRightRadius:20,padding:16,width:"100%"},
+  dockSide: {flex:1,minHeight:48,alignItems:"center",justifyContent:"center",paddingHorizontal:4},
+  dockLabel: {color:colors.paper,fontSize:12,fontWeight:"700",textAlign:"center"},
+  dockCount: {color:colors.paper,fontSize:22,fontWeight:"900"},
+  shutter: {width:76,height:76,borderRadius:38,borderWidth:2,borderColor:"#f5e6d6",padding:5},
+  shutterInner: {flex:1,borderRadius:32,backgroundColor:"#f5e6d6",alignItems:"center",justifyContent:"center"},
+  cameraIcon: {width:27,height:20,borderWidth:2,borderColor:colors.ink,borderRadius:5,alignItems:"center",justifyContent:"center"},
+  cameraLens: {width:10,height:10,borderRadius:5,borderWidth:2,borderColor:colors.ink},
+  scanIntro: {backgroundColor:"#ead0b9",borderRadius:26,padding:24,gap:14},
+  pageTitle: { color: "#553523", fontSize: 30, lineHeight: 33, fontWeight: "800", letterSpacing: -1.1 },
+  pageAccent: { color: "#7b442b" },
+  introBody: { color: "#553523", fontSize: 14, lineHeight: 20 },
+  container: { flex: 1, backgroundColor: colors.canvas },
   content: { padding: 14, gap: 14, paddingBottom: 28 },
   card: {
-    backgroundColor: "#ffffff",
-    borderRadius: 18,
+    backgroundColor: colors.paper,
+    borderRadius: panelRadius,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: colors.line,
     gap: 12,
   },
   collapsedBtn: {
-    backgroundColor: "#ffffff",
-    borderRadius: 16,
+    backgroundColor: colors.paper,
+    borderRadius: panelRadius,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: colors.line,
     alignItems: "center",
   },
-  collapsedBtnText: { fontSize: 14, fontWeight: "700", color: "#0f172a" },
+  collapsedBtnText: { fontSize: 14, fontWeight: "700", color: colors.ink },
   collapseHideBtn: { alignItems: "center", paddingVertical: 4 },
-  collapseHideText: { fontSize: 12, fontWeight: "600", color: "#64748b" },
+  collapseHideText: { fontSize: 12, fontWeight: "600", color: colors.muted },
   tabRow: {
     flexDirection: "row",
-    backgroundColor: "#f1f5f9",
+    backgroundColor: colors.fog,
     borderRadius: 12,
     padding: 4,
     gap: 4,
@@ -915,67 +937,67 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     alignItems: "center",
   },
-  tabBtnActive: { backgroundColor: "#ffffff" },
-  tabText: { fontSize: 13, fontWeight: "700", color: "#64748b" },
-  tabTextActive: { color: "#0f172a" },
+  tabBtnActive: { backgroundColor: colors.paper },
+  tabText: { fontSize: 13, fontWeight: "700", color: colors.muted },
+  tabTextActive: { color: colors.ink },
   sectionGap: { gap: 12 },
   dropzone: {
     borderWidth: 2,
     borderStyle: "dashed",
-    borderColor: "#cbd5e1",
-    borderRadius: 16,
+    borderColor: colors.strongLine,
+    borderRadius: panelRadius,
     padding: 14,
-    backgroundColor: "#f8fafc",
+    backgroundColor: colors.canvas,
     gap: 10,
   },
   dropTitle: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#0f172a",
+    color: colors.ink,
     textAlign: "center",
   },
   tipLink: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#a50064",
+    color: colors.orange,
     textAlign: "center",
   },
   tipsBox: {
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.paper,
     borderRadius: 12,
     padding: 10,
     gap: 4,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: colors.line,
   },
-  tipItem: { fontSize: 13, color: "#475569", lineHeight: 19 },
+  tipItem: { fontSize: 13, color: colors.muted, lineHeight: 19 },
   btnRow: { flexDirection: "row", gap: 10 },
   btnDark: {
     flex: 1,
     minHeight: 48,
-    backgroundColor: "#0f172a",
+    backgroundColor: colors.ink,
     borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 14,
   },
-  btnDarkText: { color: "#ffffff", fontSize: 14, fontWeight: "700" },
+  btnDarkText: { color: colors.paper, fontSize: 14, fontWeight: "700" },
   btnOutline: {
     flex: 1,
     minHeight: 48,
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.paper,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: colors.strongLine,
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 14,
   },
-  btnOutlineText: { color: "#0f172a", fontSize: 14, fontWeight: "700" },
+  btnOutlineText: { color: colors.ink, fontSize: 14, fontWeight: "700" },
   btnPink: {
     flex: 1,
     minHeight: 48,
-    backgroundColor: "#d82d8b",
+    backgroundColor: colors.action,
     borderRadius: 12,
     justifyContent: "center",
     alignItems: "center",
@@ -995,38 +1017,38 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  removeImgText: { color: "#fff", fontSize: 12, fontWeight: "700" },
+  removeImgText: { color: colors.paper, fontSize: 12, fontWeight: "700" },
   priceBox: {
-    backgroundColor: "#f8fafc",
+    backgroundColor: colors.canvas,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: colors.line,
     gap: 8,
   },
-  priceLabel: { fontSize: 13, fontWeight: "700", color: "#334155" },
+  priceLabel: { fontSize: 13, fontWeight: "700", color: colors.ink },
   priceInputRow: { flexDirection: "row", gap: 8, alignItems: "center" },
   input: {
     flex: 1,
     minWidth: 0,
     minHeight: 46,
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.paper,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: colors.strongLine,
     borderRadius: 12,
     paddingHorizontal: 12,
     fontSize: 15,
     fontWeight: "700",
-    color: "#0f172a",
+    color: colors.ink,
   },
   promoBtn: {
     flexShrink: 0,
     minHeight: 46,
     paddingHorizontal: 12,
     borderRadius: 12,
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.paper,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: colors.strongLine,
     justifyContent: "center",
   },
   promoBtnActive: {
@@ -1034,23 +1056,23 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: 12,
     borderRadius: 12,
-    backgroundColor: "#d82d8b",
+    backgroundColor: colors.action,
     justifyContent: "center",
   },
-  promoBtnText: { fontSize: 13, fontWeight: "700", color: "#334155" },
-  promoBtnTextActive: { fontSize: 13, fontWeight: "700", color: "#ffffff" },
+  promoBtnText: { fontSize: 13, fontWeight: "700", color: colors.ink },
+  promoBtnTextActive: { fontSize: 13, fontWeight: "700", color: colors.paper },
   chipsRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.paper,
     borderWidth: 1,
-    borderColor: "#cbd5e1",
+    borderColor: colors.strongLine,
   },
-  chipActive: { backgroundColor: "#0f172a", borderColor: "#0f172a" },
-  chipText: { fontSize: 13, fontWeight: "700", color: "#334155" },
-  chipTextActive: { color: "#ffffff" },
+  chipActive: { backgroundColor: colors.ink, borderColor: colors.ink },
+  chipText: { fontSize: 13, fontWeight: "700", color: colors.ink },
+  chipTextActive: { color: colors.paper },
   errorBox: {
     backgroundColor: "#fff1f2",
     borderRadius: 12,
@@ -1061,33 +1083,33 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 13, color: "#9f1239", lineHeight: 19 },
   primaryBtn: {
     minHeight: 52,
-    backgroundColor: "#d82d8b",
+    backgroundColor: colors.action,
     borderRadius: 14,
     alignItems: "center",
     justifyContent: "center",
   },
   primaryBtnDisabled: { opacity: 0.5 },
-  primaryBtnText: { color: "#ffffff", fontSize: 15, fontWeight: "800" },
+  primaryBtnText: { color: colors.paper, fontSize: 15, fontWeight: "800" },
   freshNote: {
     fontSize: 13,
     color: "#065f46",
-    backgroundColor: "#ecfdf5",
+    backgroundColor: colors.greenSoft,
     padding: 10,
     borderRadius: 12,
   },
   foodGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   foodCard: {
     width: "48%",
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.paper,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: colors.line,
     borderRadius: 12,
     padding: 10,
   },
-  foodCardActive: { borderColor: "#d82d8b", backgroundColor: "#fdf2f8" },
-  foodName: { fontSize: 14, fontWeight: "800", color: "#0f172a" },
-  foodSub: { fontSize: 12, color: "#64748b", marginTop: 2 },
-  estPrice: { fontSize: 14, fontWeight: "800", color: "#047857" },
+  foodCardActive: { borderColor: colors.orange, backgroundColor: colors.orangeSoft },
+  foodName: { fontSize: 14, fontWeight: "800", color: colors.ink },
+  foodSub: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  estPrice: { fontSize: 14, fontWeight: "800", color: colors.green },
   spaceBetween: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -1101,71 +1123,72 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   catBadge: {
-    backgroundColor: "#f1f5f9",
+    backgroundColor: colors.fog,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
   },
-  catBadgeText: { fontSize: 12, fontWeight: "600", color: "#475569" },
-  closeText: { fontSize: 13, fontWeight: "700", color: "#64748b" },
-  productTitle: { fontSize: 18, fontWeight: "800", color: "#0f172a" },
-  productSub: { fontSize: 13, color: "#64748b", marginTop: 2 },
+  catBadgeText: { fontSize: 12, fontWeight: "600", color: colors.muted },
+  closeText: { fontSize: 13, fontWeight: "700", color: colors.muted },
+  productTitle: { fontSize: 18, fontWeight: "800", color: colors.ink },
+  productSub: { fontSize: 13, color: colors.muted, marginTop: 2 },
   gradeBox: {
     width: 62,
     height: 62,
-    borderRadius: 16,
+    borderRadius: panelRadius,
     alignItems: "center",
     justifyContent: "center",
   },
-  gradeCaption: { fontSize: 11, fontWeight: "700", color: "#ffffff" },
-  gradeLetter: { fontSize: 26, fontWeight: "900", color: "#ffffff" },
+  gradeCaption: { fontSize: 11, fontWeight: "700", color: colors.paper },
+  gradeLetter: { fontSize: 26, fontWeight: "900", color: colors.paper },
   heroDark: {
-    backgroundColor: "#0f172a",
-    borderRadius: 16,
-    padding: 14,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
+    backgroundColor: "#fffdf7",
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderStyle: "dashed",
+    borderColor: colors.strongLine,
+    paddingVertical: 24,
+    gap: 8,
   },
-  heroLabel: { fontSize: 12, color: "#cbd5e1" },
-  heroValue: { fontSize: 24, fontWeight: "900", color: "#34d399", marginTop: 2 },
-  heroBench: { fontSize: 12, color: "#cbd5e1", fontWeight: "600" },
+  heroLabel: { fontSize: 12, color: colors.muted },
+  heroValue: { fontSize: 44, fontWeight: "900", color: colors.green, marginTop: 2 },
+  heroBench: { fontSize: 12, color: colors.muted, fontWeight: "600" },
   twoCol: { flexDirection: "row", gap: 10 },
   subMetric: {
     flex: 1,
-    backgroundColor: "#f8fafc",
+    backgroundColor: colors.canvas,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: colors.line,
   },
-  subLabel: { fontSize: 12, fontWeight: "600", color: "#64748b" },
-  subValue: { fontSize: 16, fontWeight: "900", color: "#0f172a", marginTop: 4 },
+  subLabel: { fontSize: 12, fontWeight: "600", color: colors.muted },
+  subValue: { fontSize: 16, fontWeight: "900", color: colors.ink, marginTop: 4 },
   packSection: {
-    backgroundColor: "#f8fafc",
+    backgroundColor: colors.canvas,
     borderRadius: 14,
     padding: 12,
     gap: 8,
   },
-  packTitle: { fontSize: 13, fontWeight: "700", color: "#1e293b" },
+  packTitle: { fontSize: 13, fontWeight: "700", color: colors.ink },
   priceBar: {
-    backgroundColor: "#f8fafc",
+    backgroundColor: colors.canvas,
     borderRadius: 14,
     padding: 12,
   },
-  editPriceLink: { fontSize: 14, fontWeight: "700", color: "#0f172a" },
+  editPriceLink: { fontSize: 14, fontWeight: "700", color: colors.ink },
   macroGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   macroCell: {
     width: "31%",
-    backgroundColor: "#f8fafc",
+    backgroundColor: colors.canvas,
     borderRadius: 12,
     padding: 10,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: colors.line,
   },
-  macroLabel: { fontSize: 12, color: "#64748b" },
-  macroVal: { fontSize: 15, fontWeight: "800", color: "#0f172a", marginTop: 2 },
+  macroLabel: { fontSize: 12, color: colors.muted },
+  macroVal: { fontSize: 15, fontWeight: "800", color: colors.ink, marginTop: 2 },
   trapBox: {
     backgroundColor: "#fff1f2",
     borderRadius: 14,
@@ -1187,7 +1210,7 @@ const styles = StyleSheet.create({
   radarTitle: { fontSize: 14, fontWeight: "800", color: "#78350f" },
   radarItem: { fontSize: 13, color: "#78350f", lineHeight: 19 },
   verdictBox: {
-    backgroundColor: "#ecfdf5",
+    backgroundColor: colors.greenSoft,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
@@ -1200,18 +1223,18 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 13,
     fontWeight: "700",
-    color: "#059669",
+    color: colors.green,
   },
-  sectionTitle: { fontSize: 15, fontWeight: "800", color: "#0f172a" },
+  sectionTitle: { fontSize: 15, fontWeight: "800", color: colors.ink },
   demoCard: {
-    backgroundColor: "#f8fafc",
+    backgroundColor: colors.canvas,
     borderRadius: 14,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#e2e8f0",
+    borderColor: colors.line,
   },
-  demoTitle: { fontSize: 14, fontWeight: "800", color: "#0f172a" },
-  demoSub: { fontSize: 13, color: "#475569", marginTop: 2 },
+  demoTitle: { fontSize: 14, fontWeight: "800", color: colors.ink },
+  demoSub: { fontSize: 13, color: colors.muted, marginTop: 2 },
   demoTrigger: { alignItems: "center", paddingVertical: 8 },
-  demoTriggerText: { fontSize: 13, fontWeight: "600", color: "#94a3b8" },
+  demoTriggerText: { fontSize: 13, fontWeight: "600", color: colors.muted },
 });

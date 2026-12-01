@@ -2,11 +2,15 @@
 
 import {
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
   Camera,
+  FlaskConical,
   HelpCircle,
   ImagePlus,
   Loader2,
-  Sparkles,
+  ScanLine,
   Store,
   Trash2,
   X,
@@ -24,11 +28,13 @@ import type { PromoType, ScanExtractionResult } from "@/types/macromate";
 
 const QUICK_PRICES = [15000, 25000, 35000, 50000, 75000];
 
-export function ScannerWorkspace() {
+type ScanStep = "photo" | "price" | "fresh";
+
+export function ScannerWorkspace({ openSamples }: { openSamples: () => void }) {
   const personaMode = useMacroMateStore((s) => s.personaMode);
   const setCurrentProduct = useMacroMateStore((s) => s.setCurrentProduct);
 
-  const [tab, setTab] = useState<"scan" | "fresh">("scan");
+  const [step, setStep] = useState<ScanStep>("photo");
   const [images, setImages] = useState<CompressedImagePayload[]>([]);
   const [compressing, setCompressing] = useState(false);
   const [scanning, setScanning] = useState(false);
@@ -36,10 +42,16 @@ export function ScannerWorkspace() {
 
   const [quickPrice, setQuickPrice] = useState("");
   const [promoType, setPromoType] = useState<PromoType>("single_price");
-  const [showTips, setShowTips] = useState(false);
 
   const cameraInputRef = useRef<HTMLInputElement | null>(null);
   const galleryInputRef = useRef<HTMLInputElement | null>(null);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+
+  function goTo(next: ScanStep) {
+    if (next === step) return;
+    setStep(next);
+    requestAnimationFrame(() => stepHeading.current?.focus());
+  }
 
   const handleFilesSelected = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -132,257 +144,272 @@ export function ScannerWorkspace() {
     }
   };
 
+  const errorNotice = errorMsg && (
+    <div role="alert" className="flex items-start gap-2 rounded-2xl bg-rose-50 p-3 text-sm text-rose-900 ring-1 ring-rose-200">
+      <AlertCircle aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <p>{errorMsg}</p>
+    </div>
+  );
+
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      {/* Mode Tabs */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
-        <button
-          type="button"
-          onClick={() => setTab("scan")}
-          className={cn(
-            "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition",
-            tab === "scan"
-              ? "bg-white text-slate-900 shadow-sm"
-              : "text-slate-500 hover:text-slate-800"
-          )}
-        >
-          <Camera className="h-4 w-4 text-[#d82d8b]" />
-          Quét Siêu Thị (AI)
-        </button>
+    <section aria-labelledby="scanner-heading" className="space-y-4">
+      <input
+        ref={cameraInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="hidden"
+        onChange={(e) => handleFilesSelected(e.target.files)}
+      />
+      <input
+        ref={galleryInputRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={(e) => handleFilesSelected(e.target.files)}
+      />
 
-        <button
-          type="button"
-          onClick={() => setTab("fresh")}
-          className={cn(
-            "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition",
-            tab === "fresh"
-              ? "bg-white text-slate-900 shadow-sm"
-              : "text-slate-500 hover:text-slate-800"
-          )}
-        >
-          <Store className="h-4 w-4 text-emerald-600" />
-          Chợ Tươi Sống
-        </button>
-      </div>
-
-      {tab === "fresh" ? (
-        <div className="mt-3">
+      {step === "fresh" ? (
+        <div data-appear className="paper-panel mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
+          <button type="button" onClick={() => goTo("photo")} className="inline-flex min-h-10 items-center gap-2 text-sm font-bold text-[var(--accent)] hover:underline">
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            Quay về quét nhãn
+          </button>
+          <h1 id="scanner-heading" ref={stepHeading} tabIndex={-1} className="text-3xl font-black tracking-tight focus:outline-none sm:text-4xl">
+            Chợ Tươi Sống
+          </h1>
           <FreshFoodPicker />
         </div>
-      ) : (
-        <div className="mt-3 space-y-3">
-          {/* Hidden file inputs */}
-          <input
-            ref={cameraInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={(e) => handleFilesSelected(e.target.files)}
-          />
-          <input
-            ref={galleryInputRef}
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={(e) => handleFilesSelected(e.target.files)}
-          />
+      ) : step === "price" ? (
+        <div data-appear className="paper-panel mx-auto max-w-2xl space-y-5 p-4 sm:p-7">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => goTo("photo")}
+              disabled={scanning}
+              className="inline-flex min-h-10 items-center gap-2 rounded-full px-2 text-sm font-extrabold text-[var(--accent)] hover:bg-[#f7f5ef] disabled:opacity-50"
+            >
+              <ArrowLeft aria-hidden="true" className="size-4" />
+              Quay lại ảnh
+            </button>
+            <p className="rounded-full bg-[#fff0e5] px-3 py-1.5 text-xs font-extrabold text-[var(--accent)]">
+              Bước 2/2
+            </p>
+          </div>
 
-          {/* Upload / Camera Dropzone */}
-          <div className="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-4">
-            <div className="text-center">
-              <p className="text-sm font-extrabold text-slate-800">
-                Chụp hoặc tải lên 1–3 ảnh sản phẩm
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowTips((v) => !v)}
-                className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-[#a50064] hover:underline"
-              >
-                <HelpCircle className="h-3.5 w-3.5" />
-                {showTips
-                  ? "Ẩn mẹo chụp rõ 3 bước"
-                  : "Xem mẹo chụp rõ để AI đọc chuẩn"}
-              </button>
-            </div>
+          <div>
+            <h1 id="scanner-heading" ref={stepHeading} tabIndex={-1} className="text-3xl font-black tracking-tight focus:outline-none sm:text-[2.6rem]">
+              Giá của sản phẩm
+            </h1>
+            <p className="mt-1 text-sm leading-relaxed text-[#5f6259]">
+              Nhập giá nếu bạn chưa chụp tem. Bạn có thể để trống và phân tích ngay.
+            </p>
+          </div>
 
-            {showTips && (
-              <ul className="mt-2.5 space-y-1.5 rounded-xl bg-white/95 px-3 py-2.5 text-xs leading-relaxed text-slate-600 ring-1 ring-slate-200/80">
-                <li>
-                  <strong className="text-slate-800">
-                    1. Bảng thành phần dinh dưỡng
-                  </strong>{" "}
-                  <span className="font-semibold text-[#a50064]">(bắt buộc)</span>{" "}
-                  — chụp rõ bảng dinh dưỡng &amp; danh sách thành phần.
-                </li>
-                <li>
-                  <strong className="text-slate-800">2. Tem giá trên kệ</strong>{" "}
-                  <span className="text-slate-400">(tùy chọn)</span> — hoặc bỏ
-                  qua rồi gõ nhanh giá bên dưới.
-                </li>
-                <li>
-                  <strong className="text-slate-800">
-                    3. Chỗ ghi khối lượng / thể tích thực
-                  </strong>{" "}
-                  <span className="text-slate-400">(tùy chọn)</span> — chụp thêm
-                  nếu bảng chỉ ghi trên 100g/100ml.
-                </li>
-              </ul>
-            )}
+          <div className="flex flex-wrap gap-2" aria-label="Ảnh đã chọn">
+            {images.map((img, idx) => (
+              <img
+                key={img.id}
+                src={img.previewUrl}
+                alt={`Ảnh sản phẩm ${idx + 1}`}
+                className="size-14 rounded-xl border border-[#e2e5f1] object-cover sm:size-16"
+              />
+            ))}
+          </div>
 
-            <div className="mt-3 grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                disabled={images.length >= 3 || compressing}
-                onClick={() => cameraInputRef.current?.click()}
-                className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-slate-900 py-3 text-sm font-bold text-white transition hover:bg-slate-800 disabled:opacity-50"
-              >
-                <Camera className="h-4 w-4 text-pink-400" />
-                Mở Camera
-              </button>
-
-              <button
-                type="button"
-                disabled={images.length >= 3 || compressing}
-                onClick={() => galleryInputRef.current?.click()}
-                className="flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white py-3 text-sm font-bold text-slate-800 transition hover:bg-slate-50 disabled:opacity-50"
-              >
-                <ImagePlus className="h-4 w-4 text-emerald-600" />
-                Chọn ảnh ({images.length}/3)
-              </button>
-            </div>
-
-            {compressing && (
-              <div className="mt-2.5 flex items-center justify-center gap-1.5 text-xs font-semibold text-slate-600">
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Đang tối ưu dung lượng ảnh...
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!scanning) void handleScanWithGemini();
+            }}
+          >
+            <fieldset disabled={scanning} className="space-y-3 rounded-2xl bg-[#f7f5ef] p-3 sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="quick-price-input" className="text-sm font-extrabold">
+                  Giá tại kệ <span className="font-medium text-[#5f6259]">(tùy chọn)</span>
+                </label>
+                {quickPrice && (
+                  <button type="button" onClick={() => setQuickPrice("")} className="inline-flex min-h-9 items-center gap-1 text-sm font-bold text-rose-700 hover:underline">
+                    <Trash2 aria-hidden="true" className="size-4" />
+                    Xóa giá
+                  </button>
+                )}
               </div>
-            )}
-
-            {images.length > 0 && (
-              <div className="mt-3 grid grid-cols-3 gap-2">
-                {images.map((img, idx) => (
-                  <div
-                    key={img.id}
-                    className="relative overflow-hidden rounded-xl border border-slate-200 bg-white"
+              <div className="flex gap-2">
+                <input
+                  id="quick-price-input"
+                  type="number"
+                  inputMode="numeric"
+                  value={quickPrice}
+                  onChange={(e) => setQuickPrice(e.target.value)}
+                  placeholder="VD: 32000 đ"
+                  className="min-h-12 min-w-0 flex-1 rounded-xl border border-[#d7d4cb] bg-white px-3 text-base font-bold placeholder:text-[#667095]"
+                />
+                <button
+                  type="button"
+                  aria-pressed={promoType === "buy_x_get_y"}
+                  onClick={() => setPromoType((value) => value === "buy_x_get_y" ? "single_price" : "buy_x_get_y")}
+                  className={cn(
+                    "min-h-12 shrink-0 rounded-xl border px-2.5 text-xs font-extrabold sm:px-4 sm:text-sm",
+                    promoType === "buy_x_get_y"
+                      ? "border-[var(--accent)] bg-[var(--action)] text-white"
+                      : "border-[#d7d4cb] bg-white text-[var(--ink)]"
+                  )}
+                >
+                  Mua 2 tặng 1
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {QUICK_PRICES.map((price) => (
+                  <button
+                    key={price}
+                    type="button"
+                    aria-pressed={Number(quickPrice) === price}
+                    onClick={() => setQuickPrice(String(price))}
+                    className={cn(
+                      "min-h-10 rounded-full border px-3 text-sm font-extrabold",
+                      Number(quickPrice) === price
+                        ? "border-[var(--accent)] bg-[var(--action)] text-white"
+                        : "border-[#e2ded5] bg-white hover:border-[var(--accent)]"
+                    )}
                   >
-                    <img
-                      src={img.previewUrl}
-                      alt={`Ảnh quét ${idx + 1}`}
-                      className="h-24 w-full object-cover"
-                    />
+                    {formatCompactVnd(price)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            {errorNotice}
+            <button
+              type="submit"
+              disabled={scanning || images.length === 0}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[var(--action)] px-4 py-2.5 text-sm font-extrabold text-white hover:bg-[#484c3f] disabled:opacity-60"
+            >
+              {scanning ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <ArrowRight aria-hidden="true" className="size-4" />}
+              {scanning ? "Đang đọc nhãn dinh dưỡng…" : "Phân tích dinh dưỡng và giá"}
+            </button>
+          </form>
+        </div>
+      ) : (
+        <>
+          <div data-appear className="scan-cinnamon-hero grid overflow-hidden rounded-[32px] bg-[#ead0b9] text-[#553523] md:grid-cols-[0.94fr_1.06fr]">
+            <div className="px-6 py-8 sm:px-10 sm:py-12">
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-[#9f7352]/40 px-3 py-1.5 text-xs font-bold text-[#553523]">
+                <ScanLine aria-hidden="true" className="size-4" />
+                Bước 1/2 · Ảnh nhãn
+              </p>
+              <h1
+                id="scanner-heading"
+                ref={stepHeading}
+                tabIndex={-1}
+                className="mt-3 max-w-[17ch] text-[clamp(2.15rem,5vw,3.8rem)] leading-[1.05] font-extrabold tracking-[-0.045em] focus:outline-none"
+              >
+                <span className="text-[#553523]">Quét nhãn.</span> <span className="block text-[#7b442b]">Tính tiền đạm.</span>
+              </h1>
+              <p className="mt-5 max-w-[27rem] text-sm leading-relaxed text-[#553523] sm:text-base">
+                Chụp bảng dinh dưỡng và tem giá để so chi phí cho mỗi 10 g đạm.
+              </p>
+            </div>
+            <div className="flex min-w-0 flex-col bg-[#664632]">
+              <div className="relative min-h-52 flex-1 overflow-hidden sm:min-h-64">
+                {images.length > 0 ? (
+                  <img src={images[images.length - 1].previewUrl} alt="Xem trước ảnh nhãn mới nhất" className="absolute inset-0 size-full object-cover" />
+                ) : (
+                  <img src="/scan-groceries-cinnamon.png" alt="" className="absolute inset-0 size-full object-cover" />
+                )}
+              </div>
+              <div className="capture-dock grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-2 py-4">
+                <button type="button" aria-label="Chọn ảnh" disabled={images.length >= 3 || compressing} onClick={() => galleryInputRef.current?.click()} className="flex min-h-11 min-w-0 flex-col items-center justify-center gap-1 rounded-[26px] px-1 text-xs font-bold text-[var(--ink)] hover:bg-[#ebe9e2] disabled:opacity-60">
+                  <ImagePlus aria-hidden="true" className="size-5 text-[var(--accent)]" /> Chọn ảnh
+                </button>
+                <button type="button" aria-label="Mở Camera" disabled={images.length >= 3 || compressing} onClick={() => cameraInputRef.current?.click()} className="group flex flex-col items-center gap-1 rounded-[26px] px-1 text-xs font-bold text-[var(--ink)] disabled:opacity-60">
+                  <span className="flex shutter-ring size-18 items-center justify-center rounded-full border-2 border-[#f5e6d6] p-1.5">
+                    <span className="flex size-full items-center justify-center rounded-full bg-[#f5e6d6] text-[#553523] transition-colors group-hover:bg-[#fff4e8]">
+                      <Camera aria-hidden="true" className="size-5" />
+                    </span>
+                  </span>
+                  Chụp ảnh
+                </button>
+                <p aria-live="polite" className="text-center text-xs font-semibold text-[#5f6259]">
+                  <span className="block text-lg leading-tight font-extrabold tabular-nums text-[var(--ink)]">{images.length}/3</span>
+                  Ảnh đã chọn
+                </p>
+              </div>
+            </div>
+          </div>
+          {compressing && (
+            <p role="status" className="flex items-center gap-2 rounded-xl bg-white p-3 text-sm font-semibold">
+              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+              Đang tối ưu dung lượng ảnh…
+            </p>
+          )}
+          {errorNotice}
+
+          {images.length > 0 && (
+            <div className="paper-panel flex flex-wrap items-center justify-between gap-3 p-3.5 sm:p-4">
+              <div className="flex flex-wrap gap-2">
+                {images.map((img, idx) => (
+                  <div key={img.id} className="relative w-17 overflow-hidden rounded-xl border border-[#e1e5f5] bg-white sm:w-20">
+                    <img src={img.previewUrl} alt={`Ảnh quét ${idx + 1}`} className="h-16 w-full object-cover sm:h-18" />
                     <button
                       type="button"
                       onClick={() => handleRemoveImage(img.id)}
-                      aria-label="Xóa ảnh"
-                      className="absolute top-1 right-1 rounded-full bg-slate-900/75 p-1.5 text-white"
+                      aria-label={`Xóa ảnh ${idx + 1}`}
+                      className="absolute top-1 right-1 flex size-8 items-center justify-center rounded-full bg-[var(--ink)] text-white"
                     >
-                      <X className="h-3.5 w-3.5" />
+                      <X aria-hidden="true" className="size-4" />
                     </button>
-                    <div className="bg-slate-900/80 px-1.5 py-0.5 text-[10px] font-medium text-white">
-                      {img.originalSizeKB}KB → {img.compressedSizeKB}KB
-                    </div>
+                    <span className="block px-1 py-0.5 text-center text-[9px] font-semibold text-[#5f6259]">
+                      {img.originalSizeKB} → {img.compressedSizeKB} KB
+                    </span>
                   </div>
                 ))}
               </div>
-            )}
-          </div>
-
-          {/* Quick Price Numpad & Promo (optional if price tag isn't photographed) */}
-          <div className="rounded-2xl bg-slate-50 p-3.5 ring-1 ring-slate-200/80">
-            <div className="flex items-center justify-between gap-2">
-              <label
-                htmlFor="quick-price-input"
-                className="text-xs font-bold text-slate-700"
-              >
-                Gõ nhanh giá (nếu không chụp tem giá)
-              </label>
-              {quickPrice && (
-                <button
-                  type="button"
-                  onClick={() => setQuickPrice("")}
-                  className="flex items-center gap-1 text-xs font-semibold text-slate-500 hover:text-rose-600"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  Xóa
-                </button>
-              )}
-            </div>
-
-            <div className="mt-2 flex items-center gap-2">
-              <input
-                id="quick-price-input"
-                type="number"
-                inputMode="numeric"
-                value={quickPrice}
-                onChange={(e) => setQuickPrice(e.target.value)}
-                placeholder="VD: 32000 đ"
-                className="min-h-[46px] min-w-0 w-full flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-bold text-slate-900 outline-none focus:border-[#d82d8b]"
-              />
               <button
                 type="button"
-                onClick={() =>
-                  setPromoType((p) =>
-                    p === "buy_x_get_y" ? "single_price" : "buy_x_get_y"
-                  )
-                }
-                className={cn(
-                  "min-h-[46px] shrink-0 whitespace-nowrap rounded-xl px-3 py-2.5 text-xs font-bold transition",
-                  promoType === "buy_x_get_y"
-                    ? "bg-[#d82d8b] text-white"
-                    : "bg-white text-slate-700 ring-1 ring-slate-300"
-                )}
+                disabled={compressing}
+                onClick={() => goTo("price")}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--action)] px-5 text-sm font-extrabold text-white hover:bg-[#484c3f] disabled:opacity-60 sm:w-fit"
               >
-                {promoType === "buy_x_get_y" ? "✓ Mua 2 tặng 1" : "+ Mua 2 tặng 1"}
+                Tiếp tục đến giá
+                <ArrowRight aria-hidden="true" className="size-4" />
               </button>
-            </div>
-
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              {QUICK_PRICES.map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setQuickPrice(String(p))}
-                  className={cn(
-                    "rounded-xl px-3 py-1.5 text-[13px] font-bold",
-                    Number(quickPrice) === p
-                      ? "bg-slate-900 text-white"
-                      : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-100"
-                  )}
-                >
-                  {formatCompactVnd(p)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {errorMsg && (
-            <div className="flex items-start gap-2 rounded-2xl bg-rose-50 p-3 text-[13px] text-rose-800 ring-1 ring-rose-200">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-              <p className="leading-relaxed">{errorMsg}</p>
             </div>
           )}
 
-          <button
-            type="button"
-            disabled={scanning || images.length === 0}
-            onClick={handleScanWithGemini}
-            className="flex min-h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#d82d8b] to-[#a50064] py-3.5 text-[15px] font-extrabold text-white shadow-md transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {scanning ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Gemini AI đang bóc tách nhãn...
-              </>
-            ) : (
-              <>
-                <Sparkles className="h-4 w-4" />
-                Phân tích Macro &amp; Giá ngay
-              </>
-            )}
-          </button>
-        </div>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1 border-y border-[#e8e5df] px-1 py-1.5 sm:grid-cols-3 sm:gap-x-5">
+            <button
+              type="button"
+              onClick={() => goTo("fresh")}
+              className="section-shortcut flex min-h-12 items-center gap-2 rounded-lg px-1 text-left text-sm font-extrabold hover:text-[var(--accent)] sm:px-2"
+            >
+              <Store aria-hidden="true" className="size-[18px] shrink-0 text-[var(--accent)]" />
+              Chợ Tươi Sống
+              <ArrowUpRight aria-hidden="true" className="ml-auto hidden size-4 shrink-0 sm:block" />
+            </button>
+            <button
+              type="button"
+              onClick={openSamples}
+              className="section-shortcut flex min-h-12 items-center gap-2 rounded-lg px-1 text-left text-sm font-extrabold hover:text-[var(--accent)] sm:px-2"
+            >
+              <FlaskConical aria-hidden="true" className="size-[18px] shrink-0 text-[#a84921]" />
+              Mở kệ hàng mẫu
+              <ArrowUpRight aria-hidden="true" className="ml-auto hidden size-4 shrink-0 sm:block" />
+            </button>
+            <details className="group col-span-2 sm:col-span-1">
+              <summary className="section-shortcut flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-lg px-1 text-sm font-extrabold hover:text-[var(--accent)] sm:px-2">
+                <HelpCircle aria-hidden="true" className="size-[18px] shrink-0 text-[var(--accent)]" />
+                Mẹo chụp ảnh
+              </summary>
+              <ul className="mb-2 list-disc space-y-1.5 pl-6 text-sm leading-relaxed text-[#5f6259]">
+                <li>Bắt buộc có ảnh chụp rõ bảng thành phần dinh dưỡng.</li>
+                <li>Chụp thêm tem giá hoặc nhập giá ở bước tiếp theo.</li>
+                <li>Nếu bảng ghi theo 100 g hoặc 100 ml, hãy chụp thêm khối lượng tịnh.</li>
+              </ul>
+            </details>
+          </div>
+        </>
       )}
     </section>
   );

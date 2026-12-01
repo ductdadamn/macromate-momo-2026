@@ -1,21 +1,29 @@
 "use client";
 
 import {
-  CheckCircle2,
+  ChevronRight,
   History,
   Minus,
   Plus,
+  ReceiptText,
+  ScanLine,
   Settings2,
-  Sparkles,
+  ShoppingBag,
+  Target,
   Trash2,
-  Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { getEffectiveProductMetrics } from "@/lib/nutrition-math";
 import { cn, formatVnd, getGradeStyle } from "@/lib/utils";
 import { useMacroMateStore } from "@/store/use-macromate-store";
+
+const WEEKLY_PRESETS = [
+  { label: "Gym", budget: 700_000, protein: 840 },
+  { label: "Sinh viên", budget: 400_000, protein: 500 },
+  { label: "Eat Clean", budget: 600_000, protein: 600 },
+];
 
 export function PocketSummary() {
   const router = useRouter();
@@ -39,7 +47,7 @@ export function PocketSummary() {
   const [editingTargets, setEditingTargets] = useState(false);
   const [budgetInput, setBudgetInput] = useState("");
   const [proteinInput, setProteinInput] = useState("");
-  const [showMoMoMock, setShowMoMoMock] = useState(false);
+  const receipt = useRef<HTMLDialogElement>(null);
 
   const activePersona = hydrated ? personaMode : "gym";
   const items = hydrated ? pocketItems : [];
@@ -71,388 +79,255 @@ export function PocketSummary() {
     setEditingTargets(false);
   };
 
-  return (
-    <div className="space-y-4">
-      {/* MoMo Pocket Summary Card or Setup Onboarding */}
-      {!isTargetsReady ? (
-        <section className="rounded-2xl border border-pink-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-2">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-pink-50 text-[#a50064] ring-1 ring-pink-200">
-              <Wallet className="h-5 w-5" />
-            </div>
-            <div>
-              <h1 className="text-sm font-extrabold text-slate-900">
-                Thiết lập Ví Đi Chợ Tuần (Tùy chọn)
-              </h1>
-              <p className="text-[11px] text-slate-500">
-                Đặt hạn mức chi tiêu &amp; mục tiêu Đạm tuần để hiện thanh theo
-                dõi trên màn hình chính.
-              </p>
-            </div>
-          </div>
+  function openTargetEditor() {
+    setBudgetInput(String(budget));
+    setProteinInput(String(proteinGoal));
+    setEditingTargets((visible) => !visible);
+  }
 
-          <div className="mt-3">
-            <div className="text-[11px] font-bold text-slate-700">
-              Chọn nhanh theo nhu cầu:
-            </div>
-            <div className="mt-1.5 grid grid-cols-3 gap-1.5">
-              {[
-                { label: "Gym", b: 700_000, p: 840 },
-                { label: "Sinh viên", b: 400_000, p: 500 },
-                { label: "Eat Clean", b: 600_000, p: 600 },
-              ].map((preset) => (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() => setWeeklyTargets(preset.b, preset.p)}
-                  className="rounded-xl border border-slate-200 bg-slate-50 p-2 text-left transition hover:border-pink-300 hover:bg-pink-50/60"
-                >
-                  <div className="text-xs font-extrabold text-slate-900">
-                    {preset.label}
-                  </div>
-                  <div className="mt-0.5 text-[10px] text-slate-500">
-                    {formatVnd(preset.b)} • {preset.p}g
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-            <div>
-              <label className="block text-[10px] font-semibold text-slate-600">
-                Ngân sách tuần (VNĐ)
-              </label>
-              <input
-                type="number"
-                value={budgetInput || String(budget)}
-                onChange={(e) => setBudgetInput(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-2.5 py-2 font-bold text-slate-900 outline-none focus:border-[#d82d8b]"
-              />
-            </div>
-            <div>
-              <label className="block text-[10px] font-semibold text-slate-600">
-                Mục tiêu Đạm (g)
-              </label>
-              <input
-                type="number"
-                value={proteinInput || String(proteinGoal)}
-                onChange={(e) => setProteinInput(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-2.5 py-2 font-bold text-slate-900 outline-none focus:border-[#d82d8b]"
-              />
-            </div>
-          </div>
-
+  const targetForm = (
+    <form
+      id="weekly-target-form"
+      className="space-y-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        handleSaveTargets();
+      }}
+    >
+      <div className="grid grid-cols-2 gap-2.5">
+        <label className="min-w-0 text-xs font-bold">
+          Ngân sách (đ)
+          <input type="number" inputMode="numeric" min={1} value={budgetInput} placeholder={String(budget)} onChange={(event) => setBudgetInput(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-xl border border-[#d7d4cb] bg-white px-2.5 text-base font-extrabold text-[var(--ink)] placeholder:text-[#6b7390]" />
+        </label>
+        <label className="min-w-0 text-xs font-bold">
+          Mục tiêu đạm (g)
+          <input type="number" inputMode="numeric" min={1} value={proteinInput} placeholder={String(proteinGoal)} onChange={(event) => setProteinInput(event.target.value)} className="mt-1.5 min-h-11 w-full rounded-xl border border-[#d7d4cb] bg-white px-2.5 text-base font-extrabold text-[var(--ink)] placeholder:text-[#6b7390]" />
+        </label>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="submit" className={cn("min-h-11 min-w-0 grow rounded-full px-3 py-2 text-sm font-extrabold", isTargetsReady ? "bg-[var(--warm-soft)] text-[var(--ink)] hover:bg-[#ffe4d1]" : "bg-[var(--action)] text-white hover:bg-[#484c3f]")}>
+          {isTargetsReady ? "Lưu mục tiêu" : "Bắt đầu theo dõi"}
+        </button>
+        {isTargetsReady && (
           <button
             type="button"
-            onClick={handleSaveTargets}
-            className="mt-3 w-full rounded-xl bg-gradient-to-r from-[#d82d8b] to-[#a50064] py-2.5 text-xs font-extrabold text-white shadow-sm transition hover:opacity-95"
+            onClick={() => {
+              setHasConfiguredTargets(false);
+              setEditingTargets(false);
+            }}
+            className="min-h-11 rounded-full border border-[#d2e0d1] px-3 py-2 text-sm font-bold text-[#5f6259] hover:bg-white"
           >
-            Bắt đầu theo dõi tuần này
+            Ẩn thanh trên
           </button>
-        </section>
-      ) : (
-        <section className="rounded-2xl bg-gradient-to-br from-[#a50064] via-[#c21878] to-[#d82d8b] p-4 text-white shadow-md">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <Wallet className="h-5 w-5" />
-              <div>
-                <h1 className="text-sm font-extrabold">
-                  Ví Đi Chợ Tuần (MoMo Pocket)
-                </h1>
-                <p className="text-[11px] text-pink-100">
-                  Kiểm soát ngân sách &amp; lượng đạm tích lũy trong tuần
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setBudgetInput(String(budget));
-                setProteinInput(String(proteinGoal));
-                setEditingTargets((v) => !v);
-              }}
-              className="rounded-lg bg-white/15 p-2 text-white hover:bg-white/25"
-              aria-label="Chỉnh mục tiêu tuần"
-            >
-              <Settings2 className="h-4 w-4" />
-            </button>
-          </div>
-
-          {editingTargets && (
-            <div className="mt-3 rounded-xl bg-white/15 p-3 backdrop-blur-sm">
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <label className="block text-[10px] text-pink-100">
-                    Ngân sách tuần (VNĐ)
-                  </label>
-                  <input
-                    type="number"
-                    value={budgetInput}
-                    onChange={(e) => setBudgetInput(e.target.value)}
-                    className="mt-1 w-full rounded-lg bg-white px-2.5 py-1.5 font-bold text-slate-900 outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[10px] text-pink-100">
-                    Mục tiêu Đạm (g)
-                  </label>
-                  <input
-                    type="number"
-                    value={proteinInput}
-                    onChange={(e) => setProteinInput(e.target.value)}
-                    className="mt-1 w-full rounded-lg bg-white px-2.5 py-1.5 font-bold text-slate-900 outline-none"
-                  />
-                </div>
-              </div>
-              <div className="mt-2 flex gap-2">
-                <button
-                  type="button"
-                  onClick={handleSaveTargets}
-                  className="flex-1 rounded-lg bg-slate-900 py-1.5 text-xs font-bold text-white"
-                >
-                  Lưu mục tiêu
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHasConfiguredTargets(false);
-                    setEditingTargets(false);
-                  }}
-                  className="rounded-lg bg-white/20 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-white/30"
-                >
-                  Ẩn thanh trên
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div className="mt-3.5 grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-white/15 p-2">
-              <div className="text-[10px] text-pink-100">Đã chọn</div>
-              <div className="mt-0.5 text-sm font-black">
-                {formatVnd(totalSpent)}
-              </div>
-              <div className="text-[9px] text-pink-100">
-                / {formatVnd(budget)}
-              </div>
-            </div>
-            <div className="rounded-xl bg-white/15 p-2">
-              <div className="text-[10px] text-pink-100">Tổng Đạm</div>
-              <div className="mt-0.5 text-sm font-black">
-                {Math.round(totalProtein)}g
-              </div>
-              <div className="text-[9px] text-pink-100">/ {proteinGoal}g</div>
-            </div>
-            <div className="rounded-xl bg-emerald-400/25 p-2 ring-1 ring-emerald-200/40">
-              <div className="text-[10px] text-emerald-100">Tiết kiệm</div>
-              <div className="mt-0.5 text-sm font-black text-emerald-200">
-                {formatVnd(totalSaved)}
-              </div>
-              <div className="text-[9px] text-emerald-100">so với TB kệ</div>
-            </div>
-          </div>
-
-          {avgCostPer10g !== null && (
-            <div className="mt-2.5 flex items-center justify-between rounded-xl bg-black/20 px-3 py-2 text-[11px]">
-              <span>Hiệu quả trung bình cả giỏ:</span>
-              <span className="font-extrabold text-emerald-300">
-                {formatVnd(avgCostPer10g)} / 10g Protein ({totalCalories} kcal)
-              </span>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* Basket Items */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="flex items-center justify-between">
-          <h2 className="text-[15px] font-extrabold text-slate-900">
-            Giỏ hàng đã chốt ({items.length} món)
-          </h2>
-          {items.length > 0 && (
-            <button
-              type="button"
-              onClick={clearPocket}
-              className="text-xs font-semibold text-slate-500 hover:text-rose-600"
-            >
-              Làm trống giỏ
-            </button>
-          )}
-        </div>
-
-        {items.length === 0 ? (
-          <div className="py-6 text-center">
-            <p className="text-[13px] leading-relaxed text-slate-500">
-              Giỏ đi chợ đang trống. Hãy quét sản phẩm hoặc so kèo rồi bấm{" "}
-              <strong>&ldquo;Chốt bỏ giỏ&rdquo;</strong>.
-            </p>
-            <Link
-              href="/"
-              className="mt-3.5 inline-flex min-h-[44px] items-center rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white"
-            >
-              Đi tới Quét Kệ
-            </Link>
-          </div>
-        ) : (
-          <div className="mt-3 space-y-2.5">
-            {items.map((item) => {
-              const m = getEffectiveProductMetrics(item.product, activePersona);
-              const gs = getGradeStyle(m.grade);
-              return (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between gap-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span
-                        className={cn(
-                          "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-xs font-black",
-                          gs.bg,
-                          gs.text
-                        )}
-                      >
-                        {m.grade}
-                      </span>
-                      <div className="truncate text-[13.5px] font-bold text-slate-900">
-                        {item.product.extraction.product_name}
-                      </div>
-                    </div>
-                    <div className="mt-1 text-xs text-slate-500">
-                      {formatVnd(m.effectivePriceVnd * item.quantity)} •{" "}
-                      <span className="font-bold text-emerald-700">
-                        {Math.round(m.totalProteinG * item.quantity)}g Đạm
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => updatePocketQty(item.id, -1)}
-                      className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700"
-                    >
-                      <Minus className="h-3.5 w-3.5" />
-                    </button>
-                    <span className="w-6 text-center text-sm font-extrabold">
-                      {item.quantity}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => updatePocketQty(item.id, 1)}
-                      className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => removeFromPocket(item.id)}
-                      className="ml-0.5 flex h-8 w-8 items-center justify-center rounded-xl text-slate-400 hover:text-rose-600"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-
-            <button
-              type="button"
-              onClick={() => setShowMoMoMock(true)}
-              className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#d82d8b] to-[#a50064] py-3 text-sm font-extrabold text-white shadow-sm"
-            >
-              <Sparkles className="h-4 w-4" />
-              Lưu Chi Tiêu &amp; Thanh Toán MoMo
-            </button>
-          </div>
         )}
-      </section>
+      </div>
+    </form>
+  );
 
-      {/* MoMo Payment & Expense Summary Concept Modal */}
-      {showMoMoMock && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
-          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-2xl">
-            <div className="flex items-center gap-2 text-[#a50064]">
-              <CheckCircle2 className="h-6 w-6" />
-              <h3 className="text-base font-extrabold">
-                Tóm tắt Chi tiêu Siêu thị MoMo
-              </h3>
-            </div>
-            <p className="mt-1 text-[13px] text-slate-500">
-              Mô phỏng tích hợp Mini-App vào Quản lý Chi tiêu &amp; Thanh toán tại
-              quầy thu ngân MoMo.
-            </p>
-
-            <div className="mt-3.5 space-y-2.5 rounded-2xl bg-pink-50/70 p-3.5 text-[13px] ring-1 ring-pink-200">
-              <div className="flex justify-between">
-                <span className="text-slate-600">Tổng hóa đơn dự kiến:</span>
-                <span className="font-black text-slate-900">
-                  {formatVnd(totalSpent)}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-600">Tổng Protein thu về:</span>
-                <span className="font-extrabold text-emerald-700">
-                  {Math.round(totalProtein)}g Đạm
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-600">Tiết kiệm thông minh:</span>
-                <span className="font-extrabold text-[#a50064]">
-                  +{formatVnd(totalSaved)}
-                </span>
-              </div>
-              <div className="border-t border-pink-200 pt-2 text-xs text-slate-600">
-                Ghi nhận tự động vào mục <strong>Ăn uống lành mạnh</strong> trên
-                Ví MoMo.
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowMoMoMock(false)}
-              className="mt-4 min-h-[46px] w-full rounded-xl bg-slate-900 py-2.5 text-sm font-bold text-white"
-            >
-              Đóng mô phỏng
-            </button>
-          </div>
+  return (
+    <div className="space-y-4 sm:space-y-5">
+      <header className="flex flex-wrap items-end justify-between gap-3 border-b border-[#e8e5df] pb-4 sm:pt-2">
+        <div>
+          <h1 className="text-3xl leading-none font-black tracking-[-0.055em] sm:text-5xl"><span className="text-[#206c44]">Mua đủ.</span> Trong tầm.</h1>
         </div>
-      )}
+        {items.length > 0 && (
+          <Link href="/" className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#e8e5df] bg-white px-3.5 text-sm font-extrabold text-[var(--accent)] hover:bg-[#f7f5ef]">
+            <Plus aria-hidden="true" className="size-4" /> Mua tiếp
+          </Link>
+        )}
+      </header>
 
-      {/* Recent Scan History */}
-      {history.length > 0 && (
-        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center gap-1.5 text-[15px] font-extrabold text-slate-900">
-            <History className="h-4 w-4 text-slate-500" />
-            Lịch sử quét gần đây
+      {isTargetsReady && <div data-appear className="flex flex-wrap items-end justify-between gap-4 py-5">
+        <div><p className="text-sm text-[#5f6259]">{totalSpent > budget ? "Vượt ngân sách tuần" : "Ngân sách còn lại"}</p><p aria-live="polite" className={cn("text-5xl font-black tracking-[-0.06em] tabular-nums sm:text-6xl", totalSpent > budget ? "text-rose-700" : "text-[#206c44]")}>{formatVnd(Math.abs(budget - totalSpent))}</p></div>
+        <p className="text-sm font-bold text-[#8848a1]">{Math.round(totalProtein)} / {proteinGoal} g đạm tuần này</p>
+      </div>}
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:gap-10">
+        <section className="shopping-receipt min-w-0 overflow-hidden" aria-labelledby="basket-heading">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#e8e5df] px-4 py-3.5 sm:px-5">
+            <h2 id="basket-heading" className="flex min-w-0 items-center gap-2 text-xl font-black tracking-tight">
+              Phiếu đi chợ
+              <span className="rounded-full bg-[#fff0e5] px-2.5 py-1 text-xs font-extrabold tracking-normal text-[var(--accent)]">{items.length} món</span>
+            </h2>
+            {items.length > 0 && (
+              <button type="button" onClick={clearPocket} className="min-h-10 rounded-lg px-2 text-sm font-bold text-[#5f6259] hover:bg-rose-50 hover:text-rose-700">
+                Làm trống giỏ
+              </button>
+            )}
           </div>
-          <div className="mt-3 space-y-2">
-            {history.slice(0, 6).map((item) => {
-              const m = getEffectiveProductMetrics(item, activePersona);
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => {
-                    setCurrentProduct(item, false);
-                    router.push("/");
-                  }}
-                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-left text-[13px] hover:bg-slate-100"
-                >
-                  <span className="truncate font-semibold text-slate-800">
-                    {item.extraction.product_name}
-                  </span>
-                  <span className="shrink-0 font-bold text-emerald-700">
-                    Hạng {m.grade}
-                  </span>
+
+          {items.length === 0 ? (
+            <div className="px-5 py-8 text-center sm:py-12">
+              <span className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-[#fff0df] text-[#9f4d24]">
+                <ShoppingBag aria-hidden="true" className="size-7" />
+              </span>
+              <p className="mt-3 text-lg font-black">Giỏ hàng đang trống</p>
+              <p className="mx-auto mt-1 max-w-xs text-sm leading-relaxed text-[#5f6259]">Quét hoặc so sánh một món rồi chọn <strong>Chốt bỏ giỏ</strong> để lưu vào đây.</p>
+              <Link href="/" className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--action)] px-4 text-sm font-extrabold text-white hover:bg-[#484c3f]">
+                <ScanLine aria-hidden="true" className="size-4" /> Đi tới Quét Kệ
+              </Link>
+            </div>
+          ) : (
+            <>
+              <ul className="divide-y divide-[#ece9e1] px-4 sm:px-5">
+                {items.map((item) => {
+                  const metrics = getEffectiveProductMetrics(item.product, activePersona);
+                  const grade = getGradeStyle(metrics.grade);
+                  const name = item.product.extraction.product_name;
+                  return (
+                    <li key={item.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3.5">
+                      <div className="flex min-w-0 flex-1 basis-[12rem] items-start gap-2.5">
+                        <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-xl text-sm font-black", grade.bg, grade.text)} aria-label={`Hạng ${metrics.grade}`}>{metrics.grade}</span>
+                        <div className="min-w-0">
+                          <p className="text-sm leading-snug font-extrabold">{name}</p>
+                          <p className="mt-1 text-xs text-[#5f6259] tabular-nums">
+                            {formatVnd(metrics.effectivePriceVnd * item.quantity)} · <span className="font-extrabold text-[#155a4f]">{Math.round(metrics.totalProteinG * item.quantity)} g đạm</span>
+                          </p>
+                        </div>
+                      </div>
+                      <div className="ml-auto flex items-center gap-1.5">
+                        <div className="flex items-center rounded-full border border-[#e8e5df] bg-[#f8f9fd]">
+                          <button type="button" onClick={() => updatePocketQty(item.id, -1)} aria-label={`Giảm số lượng: ${name}`} className="flex size-10 items-center justify-center rounded-full text-[#3551b7] hover:bg-[#edf0ff]">
+                            <Minus aria-hidden="true" className="size-4" />
+                          </button>
+                          <span className="min-w-6 text-center text-sm font-black tabular-nums">{item.quantity}</span>
+                          <button type="button" onClick={() => updatePocketQty(item.id, 1)} aria-label={`Tăng số lượng: ${name}`} className="flex size-10 items-center justify-center rounded-full text-[#3551b7] hover:bg-[#edf0ff]">
+                            <Plus aria-hidden="true" className="size-4" />
+                          </button>
+                        </div>
+                        <button type="button" onClick={() => removeFromPocket(item.id)} aria-label={`Xóa khỏi giỏ: ${name}`} className="flex size-10 shrink-0 items-center justify-center rounded-full text-[#5f6259] hover:bg-rose-50 hover:text-rose-700">
+                          <Trash2 aria-hidden="true" className="size-4" />
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-dashed border-[#e8e5df] bg-white px-4 py-3.5 sm:px-5">
+                <div>
+                  <p className="text-xs font-semibold text-[#5f6259]">Tổng chi phí</p>
+                  <p className="text-2xl leading-tight font-black tracking-tight tabular-nums">{formatVnd(totalSpent)}</p>
+                </div>
+                <button type="button" onClick={() => receipt.current?.showModal()} className="section-action inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[var(--action)] px-4 text-sm font-extrabold text-white hover:bg-[#484c3f] sm:w-fit">
+                  <ReceiptText aria-hidden="true" className="size-4" /> Xem tóm tắt MoMo
                 </button>
+              </div>
+            </>
+          )}
+        </section>
+
+        <section data-appear aria-labelledby="weekly-heading" className={cn("min-w-0 space-y-4 p-4 sm:p-5", isTargetsReady ? "rounded-[26px] border border-[#dde9df] bg-[#f4faf3] text-[var(--ink)]" : "paper-panel")}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl", isTargetsReady ? "bg-[var(--warm-soft)] text-[var(--ink)]" : "bg-[#fff0e5] text-[var(--accent)]")}>
+                <Target aria-hidden="true" className="size-5" />
+              </span>
+              <div>
+                <h2 id="weekly-heading" className="text-xl leading-tight font-black tracking-tight">Mục tiêu tuần</h2>
+                <p className={cn("mt-0.5 text-xs", isTargetsReady ? "text-[#5f6259]" : "text-[#5f6259]")}>Ngân sách và lượng đạm</p>
+              </div>
+            </div>
+            {isTargetsReady && (
+              <button type="button" onClick={openTargetEditor} aria-label="Chỉnh mục tiêu tuần" aria-expanded={editingTargets} className="flex size-11 shrink-0 items-center justify-center rounded-full border border-[#d2e0d1] hover:bg-white">
+                <Settings2 aria-hidden="true" className="size-5" />
+              </button>
+            )}
+          </div>
+
+          {isTargetsReady ? (
+            <>
+              <div className="space-y-3.5 rounded-2xl bg-white px-3.5 py-3 sm:px-4">
+                <div>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                    <span className="text-xs font-bold text-[#5f6259]">Chi tiêu</span>
+                    <span className="text-sm font-black tabular-nums">{formatVnd(totalSpent)} <span className="font-medium text-[#5f6259]">/ {formatVnd(budget)}</span></span>
+                  </div>
+                  <progress aria-label="Ngân sách tuần" max={Math.max(1, budget)} value={Math.min(totalSpent, Math.max(1, budget))} className="mt-1.5 block h-2 w-full appearance-none overflow-hidden rounded-full bg-[#f5ede6] [&::-moz-progress-bar]:bg-[#c95429] [&::-webkit-progress-bar]:bg-[#f5ede6] [&::-webkit-progress-value]:bg-[#c95429]" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                    <span className="text-xs font-bold text-[#5f6259]">Lượng đạm</span>
+                    <span className="text-sm font-black tabular-nums">{Math.round(totalProtein)} g <span className="font-medium text-[#5f6259]">/ {proteinGoal} g</span></span>
+                  </div>
+                  <progress aria-label="Mục tiêu đạm trong tuần" max={Math.max(1, proteinGoal)} value={Math.min(totalProtein, Math.max(1, proteinGoal))} className="mt-1.5 block h-2 w-full appearance-none overflow-hidden rounded-full bg-[#e9e5ed] [&::-moz-progress-bar]:bg-[#8848a1] [&::-webkit-progress-bar]:bg-[#e9e5ed] [&::-webkit-progress-value]:bg-[#8848a1]" />
+                </div>
+              </div>
+              <dl className="space-y-2 px-0.5">
+                <div className="flex flex-wrap justify-between gap-1.5 text-sm">
+                  <dt className="text-[#5f6259]">Tiết kiệm so với giá kệ</dt>
+                  <dd className="font-black text-[#206c44] tabular-nums">{formatVnd(totalSaved)}</dd>
+                </div>
+                {avgCostPer10g !== null && (
+                  <div className="flex flex-wrap justify-between gap-1.5 border-t border-[#dae7dc] pt-2 text-sm">
+                    <dt className="text-[#5f6259]">Giá đạm trung bình</dt>
+                    <dd className="font-black tabular-nums">{formatVnd(avgCostPer10g)} / 10 g<span className="block text-right text-xs font-medium text-[#5f6259]">{totalCalories} kcal cả giỏ</span></dd>
+                  </div>
+                )}
+              </dl>
+              {editingTargets && <div className="border-t border-[#dae7dc] pt-3.5">{targetForm}</div>}
+            </>
+          ) : (
+            <>
+              <div>
+                <p className="mb-2 text-xs font-extrabold text-[#5f6259]">Chọn nhanh hoặc tự đặt mục tiêu</p>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {WEEKLY_PRESETS.map((preset) => (
+                    <button key={preset.label} type="button" onClick={() => setWeeklyTargets(preset.budget, preset.protein)} className="min-w-0 rounded-xl border border-[#e8e5df] bg-[#f7f5ef] px-1.5 py-2.5 text-left hover:border-[#9eabff] hover:bg-[#ecefff] sm:px-2.5">
+                      <span className="block text-xs font-black">{preset.label}</span>
+                      <span className="mt-1 block text-[11px] font-semibold text-[#5f6259] tabular-nums">{formatVnd(preset.budget)}</span>
+                      <span className="block text-[11px] font-semibold text-[#5f6259] tabular-nums">{preset.protein} g đạm</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {targetForm}
+            </>
+          )}
+        </section>
+      </div>
+
+      {history.length > 0 && (
+        <section aria-labelledby="pocket-history" className="paper-panel px-4 py-3.5 sm:px-5">
+          <h2 id="pocket-history" className="flex items-center gap-2 text-lg font-black tracking-tight">
+            <History aria-hidden="true" className="size-4 text-[var(--accent)]" /> Lịch sử quét gần đây
+          </h2>
+          <ul className="mt-2 divide-y divide-[#ece9e1]">
+            {history.slice(0, 6).map((item) => {
+              const metrics = getEffectiveProductMetrics(item, activePersona);
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCurrentProduct(item, false);
+                      router.push("/");
+                    }}
+                    className="flex min-h-12 w-full items-center justify-between gap-3 rounded-lg px-1 py-2 text-left text-sm font-semibold hover:bg-[#f7f5ef]"
+                  >
+                    <span className="min-w-0">{item.extraction.product_name}</span>
+                    <span className="flex shrink-0 items-center gap-1 text-xs font-bold text-[#445298]">Hạng {metrics.grade} <ChevronRight aria-hidden="true" className="size-4" /></span>
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </section>
       )}
+
+      <dialog ref={receipt} aria-labelledby="receipt-heading" className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[27rem] overflow-auto rounded-3xl border-0 bg-white p-0 text-[var(--ink)] backdrop:bg-[#141a43]/65">
+        <div className="border-b border-[#f1d9e9] bg-[#fff0f8] p-4 sm:p-5">
+          <span className="flex size-10 items-center justify-center rounded-xl bg-white text-[#a50064]"><ReceiptText aria-hidden="true" className="size-5" /></span>
+          <h2 id="receipt-heading" className="mt-3 text-xl font-black tracking-tight">Tóm tắt chi tiêu MoMo</h2>
+          <p className="mt-1 text-sm leading-relaxed text-[#663757]">Mô phỏng ghi nhận chi tiêu vào mục <strong>Ăn uống lành mạnh</strong>.</p>
+        </div>
+        <dl className="divide-y divide-[#e8e5df] px-4 pt-2 text-sm sm:px-5">
+          <div className="flex justify-between gap-3 py-3"><dt>Tổng hóa đơn dự kiến</dt><dd className="font-black tabular-nums">{formatVnd(totalSpent)}</dd></div>
+          <div className="flex justify-between gap-3 py-3"><dt>Tổng lượng đạm</dt><dd className="font-black tabular-nums">{Math.round(totalProtein)} g</dd></div>
+          <div className="flex justify-between gap-3 py-3"><dt>Tiết kiệm so với giá kệ</dt><dd className="font-black text-[#a50064] tabular-nums">{formatVnd(totalSaved)}</dd></div>
+        </dl>
+        <form method="dialog" className="p-4 pt-2 sm:p-5 sm:pt-2">
+          <button className="min-h-11 w-full rounded-full bg-[var(--action)] px-4 text-sm font-extrabold text-white hover:bg-[#484c3f]">Đóng mô phỏng</button>
+        </form>
+      </dialog>
     </div>
   );
 }

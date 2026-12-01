@@ -26,18 +26,17 @@ export function JudgeDemoShelf() {
   };
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section className="paper-panel p-4 sm:p-5">
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-1.5">
             <Beaker className="h-4 w-4 text-[#d82d8b]" />
             <h2 className="text-[15px] font-extrabold text-slate-900">
-              Kệ Hàng Mẫu 1-Click (Dành cho BGK)
+              Kệ hàng mẫu
             </h2>
           </div>
           <p className="mt-1 text-xs leading-relaxed text-slate-500">
-            Test ngay tại bàn làm việc không cần ra siêu thị. Chạm 1 lần để chạy
-            trọn luồng phân tích &amp; so kèo!
+            Chọn một tình huống để xem kết quả phân tích hoặc so sánh sản phẩm.
           </p>
         </div>
 
@@ -51,11 +50,11 @@ export function JudgeDemoShelf() {
         </button>
       </div>
 
-      <div className="mt-3.5 space-y-3">
+      <div className="mt-3.5 grid gap-3 md:grid-cols-2">
         {JUDGE_DEMO_SCENARIOS.map((scenario) => (
           <div
             key={scenario.id}
-            className="rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 transition hover:border-pink-200 hover:bg-pink-50/30"
+            className="flex min-w-0 flex-col rounded-2xl border border-[#dce5d2] bg-[#f7f9f2] p-3.5"
           >
             <div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -113,7 +112,7 @@ export function JudgeDemoShelf() {
               {scenario.storyVi}
             </p>
 
-            <div className="mt-3 flex items-center justify-end gap-2">
+            <div className="mt-auto flex flex-wrap items-center justify-end gap-2 pt-3">
               {scenario.mode === "compare" && (
                 <button
                   type="button"

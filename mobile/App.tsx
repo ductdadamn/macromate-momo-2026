@@ -1,7 +1,9 @@
 import { StatusBar } from "expo-status-bar";
 import React, { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { MotionView, Pressable } from "./src/components/Motion";
+import { colors, panelRadius } from "./src/theme";
 import { getEffectiveProductMetrics } from "./src/core/lib/nutrition-math";
 import type { PersonaMode } from "./src/core/types/macromate";
 import { CompareScreen } from "./src/screens/CompareScreen";
@@ -40,8 +42,11 @@ export default function App() {
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerTop}>
-            <View>
-              <Text style={styles.brand}>MacroMate • MoMo</Text>
+            <View style={{flexShrink:1}}>
+              <View style={styles.brandRow}>
+                <Image source={require("./assets/macromate-logo.png")} accessible={false} style={styles.brandLogo} />
+                <Text style={styles.brand}>MacroMate<Text style={styles.brandAccent}>.</Text></Text>
+              </View>
               <Text style={styles.tagline}>
                 Trợ lý đi chợ &amp; soi dinh dưỡng
               </Text>
@@ -50,8 +55,10 @@ export default function App() {
               <Pressable
                 style={[styles.demoBtn, showJudgeDemo && styles.demoBtnOn]}
                 onPress={toggleJudgeDemo}
+                accessibilityLabel="Bật hoặc tắt kệ hàng mẫu"
+                accessibilityState={{ selected: showJudgeDemo }}
               >
-                <Text style={styles.demoBtnText}>🧪</Text>
+                <Text style={styles.demoBtnText}>Mẫu</Text>
               </Pressable>
               {hasConfiguredTargets && (
                 <Pressable
@@ -92,7 +99,7 @@ export default function App() {
         </View>
 
         {/* Active Screen */}
-        <View style={styles.body}>
+        <MotionView key={activeTab} style={styles.body}>
           {activeTab === "scan" && (
             <ScanScreen onNavigateCompare={() => setActiveTab("compare")} />
           )}
@@ -102,7 +109,7 @@ export default function App() {
           {activeTab === "pocket" && (
             <PocketScreen onNavigateScan={() => setActiveTab("scan")} />
           )}
-        </View>
+        </MotionView>
 
         {/* Bottom Navigation */}
         <View style={styles.bottomNav}>
@@ -112,6 +119,8 @@ export default function App() {
               activeTab === "scan" && styles.navItemActive,
             ]}
             onPress={() => setActiveTab("scan")}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === "scan" }}
           >
             <Text
               style={[
@@ -119,7 +128,7 @@ export default function App() {
                 activeTab === "scan" && styles.navTextActive,
               ]}
             >
-              📷 Quét Kệ
+              Quét Kệ
             </Text>
           </Pressable>
 
@@ -129,6 +138,8 @@ export default function App() {
               activeTab === "compare" && styles.navItemActive,
             ]}
             onPress={() => setActiveTab("compare")}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === "compare" }}
           >
             <Text
               style={[
@@ -136,7 +147,7 @@ export default function App() {
                 activeTab === "compare" && styles.navTextActive,
               ]}
             >
-              ⚖️ So Kèo ({compareItems.length})
+              So Kèo ({compareItems.length})
             </Text>
           </Pressable>
 
@@ -146,6 +157,8 @@ export default function App() {
               activeTab === "pocket" && styles.navItemActive,
             ]}
             onPress={() => setActiveTab("pocket")}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: activeTab === "pocket" }}
           >
             <Text
               style={[
@@ -153,7 +166,7 @@ export default function App() {
                 activeTab === "pocket" && styles.navTextActive,
               ]}
             >
-              💳 Ví ({totalQty})
+              Ví Đi Chợ ({totalQty})
             </Text>
           </Pressable>
         </View>
@@ -163,50 +176,55 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#ffffff" },
+  root: { flex: 1, backgroundColor: colors.paper },
   header: {
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.paper,
     paddingHorizontal: 14,
     paddingTop: 8,
     paddingBottom: 10,
     borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
+    borderBottomColor: colors.line,
     gap: 10,
   },
   headerTop: {
     flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
     justifyContent: "space-between",
     alignItems: "center",
   },
-  brand: { fontSize: 17, fontWeight: "900", color: "#0f172a" },
-  tagline: { fontSize: 12, color: "#64748b" },
+  brand: { fontSize: 24, fontWeight: "800", letterSpacing: -1.1, color: colors.ink },
+  brandRow: {flexDirection:"row",alignItems:"center",gap:8},
+  brandLogo: {width:36,height:36,borderRadius:10},
+  brandAccent: { color: colors.orange },
+  tagline: { fontSize: 12, color: colors.muted },
   headerActions: { flexDirection: "row", alignItems: "center", gap: 8 },
   demoBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 10,
+    minWidth: 48,
+    height: 44,
+    borderRadius: panelRadius,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#f8fafc",
+    backgroundColor: colors.canvas,
   },
   demoBtnOn: {
-    backgroundColor: "#fdf2f8",
+    backgroundColor: colors.orangeSoft,
     borderWidth: 1,
-    borderColor: "#f9a8d4",
+    borderColor: colors.line,
   },
-  demoBtnText: { fontSize: 16 },
+  demoBtnText: { fontSize: 13, fontWeight: "700", color: colors.orange },
   pocketBadge: {
-    backgroundColor: "#fdf2f8",
+    backgroundColor: colors.orangeSoft,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#fbcfe8",
+    borderColor: colors.line,
   },
-  pocketBadgeText: { fontSize: 12, fontWeight: "800", color: "#a50064" },
+  pocketBadgeText: { fontSize: 12, fontWeight: "800", color: colors.orange },
   personaRow: {
     flexDirection: "row",
-    backgroundColor: "#f1f5f9",
+    backgroundColor: colors.fog,
     borderRadius: 12,
     padding: 4,
     gap: 4,
@@ -217,15 +235,15 @@ const styles = StyleSheet.create({
     borderRadius: 9,
     alignItems: "center",
   },
-  personaBtnActive: { backgroundColor: "#ffffff" },
-  personaText: { fontSize: 13, fontWeight: "700", color: "#64748b" },
-  personaTextActive: { color: "#0f172a" },
-  body: { flex: 1, backgroundColor: "#f8fafc" },
+  personaBtnActive: { backgroundColor: colors.paper },
+  personaText: { fontSize: 13, fontWeight: "700", color: colors.muted },
+  personaTextActive: { color: colors.ink },
+  body: { flex: 1, backgroundColor: colors.canvas },
   bottomNav: {
     flexDirection: "row",
-    backgroundColor: "#ffffff",
+    backgroundColor: colors.paper,
     borderTopWidth: 1,
-    borderTopColor: "#e2e8f0",
+    borderTopColor: colors.line,
     paddingHorizontal: 10,
     paddingVertical: 8,
     gap: 6,
@@ -233,11 +251,11 @@ const styles = StyleSheet.create({
   navItem: {
     flex: 1,
     minHeight: 46,
-    borderRadius: 12,
+    borderRadius: panelRadius,
     alignItems: "center",
     justifyContent: "center",
   },
-  navItemActive: { backgroundColor: "#fdf2f8" },
-  navText: { fontSize: 13, fontWeight: "700", color: "#64748b" },
-  navTextActive: { color: "#a50064" },
+  navItemActive: { backgroundColor: colors.orangeSoft },
+  navText: { fontSize: 13, fontWeight: "700", color: colors.muted },
+  navTextActive: { color: colors.orange },
 });
