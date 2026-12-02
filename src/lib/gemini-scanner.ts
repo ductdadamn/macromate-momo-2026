@@ -175,8 +175,196 @@ const DEFAULT_MODEL_CHAIN = [
   "gemini-3.8-flash",
 ];
 
+/**
+ * Gioi han thoi gian cho moi model (18s x 3 model = 54s < maxDuration 60s tren Vercel)
+ * de tranh tinh trang 1 model bi treo mang khien ca request dinh 504 ma chua kip failover.
+ */
+export const DEFAULT_PER_MODEL_TIMEOUT_MS = 18_000;
+
 function getErrorStatus(err: unknown): number | undefined {
   return (err as { status?: number })?.status;
+}
+
+function toPositiveNumberOrNull(val: unknown): number | null {
+  if (typeof val !== "number" || !Number.isFinite(val) || val <= 0) {
+    return null;
+  }
+  return val;
+}
+
+function toPositiveIntOrNull(val: unknown): number | null {
+  const num = toPositiveNumberOrNull(val);
+  return num === null ? null : Math.max(1, Math.round(num));
+}
+
+function toNonNegativeOrZero(val: unknown): number {
+  if (typeof val !== "number" || !Number.isFinite(val) || val < 0) {
+    return 0;
+  }
+  return val;
+}
+
+function toNonNegativeOrNull(val: unknown): number | null {
+  if (val === null || val === undefined) return null;
+  if (typeof val !== "number" || !Number.isFinite(val)) return null;
+  return val < 0 ? 0 : val;
+}
+
+/**
+ * Loai bo markdown code fence (```json ... ```) neu model du phong boc JSON trong block.
+ */
+export function extractJsonText(rawText: string): string {
+  const trimmed = rawText.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return fenced ? fenced[1].trim() : trimmed;
+}
+
+/**
+ * Chuan hoa nhe output tho tu Gemini truoc khi dua qua ScanExtractionZodSchema
+ * (VD: doi 0 -> null cho unit_net_amount/serving_size_amount/buy_x, ep so nguyen cho pack_count,
+ * nhung GIU NGUYEN phan biet giua sugar_g: null vs sugar_g: 0).
+ */
+export function sanitizeExtractionPayload(raw: unknown): unknown {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return raw;
+  }
+
+  const obj = raw as Record<string, unknown>;
+  const cloned: Record<string, unknown> = { ...obj };
+
+  if (typeof cloned.product_name === "string") {
+    const trimmed = cloned.product_name.trim();
+    cloned.product_name = trimmed.length > 0 ? trimmed : "Sản phẩm chưa rõ tên";
+  }
+
+  if (cloned.price_extracted && typeof cloned.price_extracted === "object") {
+    const p = cloned.price_extracted as Record<string, unknown>;
+    cloned.price_extracted = {
+      ...p,
+      raw_price_vnd: toNonNegativeOrNull(p.raw_price_vnd),
+      buy_x: toPositiveIntOrNull(p.buy_x),
+      get_y: toPositiveIntOrNull(p.get_y),
+    };
+  }
+
+  if (cloned.packaging && typeof cloned.packaging === "object") {
+    const pkg = cloned.packaging as Record<string, unknown>;
+    const rawOptions = Array.isArray(pkg.common_pack_options)
+      ? pkg.common_pack_options
+      : [];
+    const cleanOptions = rawOptions
+      .filter((opt): opt is Record<string, unknown> => {
+        if (!opt || typeof opt !== "object") return false;
+        const o = opt as Record<string, unknown>;
+        return (
+          typeof o.label === "string" &&
+          o.label.trim().length > 0 &&
+          typeof o.unit_net_amount === "number" &&
+          Number.isFinite(o.unit_net_amount) &&
+          o.unit_net_amount > 0
+        );
+      })
+      .map((o) => ({
+        ...o,
+        label: String(o.label).trim(),
+        pack_count: toPositiveIntOrNull(o.pack_count) ?? 1,
+      }));
+
+    cloned.packaging = {
+      ...pkg,
+      unit_net_amount: toPositiveNumberOrNull(pkg.unit_net_amount),
+      pack_count: toPositiveIntOrNull(pkg.pack_count) ?? 1,
+      common_pack_options: cleanOptions,
+    };
+  }
+
+  if (cloned.nutrition_raw && typeof cloned.nutrition_raw === "object") {
+    const n = cloned.nutrition_raw as Record<string, unknown>;
+    cloned.nutrition_raw = {
+      ...n,
+      serving_size_amount: toPositiveNumberOrNull(n.serving_size_amount),
+      servings_per_pack: toPositiveNumberOrNull(n.servings_per_pack),
+      calories: toNonNegativeOrZero(n.calories),
+      protein_g: toNonNegativeOrZero(n.protein_g),
+      carbs_g: toNonNegativeOrZero(n.carbs_g),
+      sugar_g: toNonNegativeOrNull(n.sugar_g),
+      fat_g: toNonNegativeOrZero(n.fat_g),
+      saturated_fat_g: toNonNegativeOrNull(n.saturated_fat_g),
+      sodium_mg: toNonNegativeOrNull(n.sodium_mg),
+    };
+  }
+
+  if (cloned.ai_insights && typeof cloned.ai_insights === "object") {
+    const ins = cloned.ai_insights as Record<string, unknown>;
+    const rawSignals = Array.isArray(ins.hidden_bad_fat_signals)
+      ? ins.hidden_bad_fat_signals
+      : [];
+    const cleanSignals = rawSignals.filter((s) => {
+      if (!s || typeof s !== "object") return false;
+      const item = s as Record<string, unknown>;
+      return (
+        typeof item.ingredient === "string" &&
+        item.ingredient.trim().length > 0 &&
+        typeof item.reason_vi === "string" &&
+        item.reason_vi.trim().length > 0
+      );
+    });
+
+    const rawVerdict =
+      typeof ins.short_verdict === "string" ? ins.short_verdict.trim() : "";
+
+    cloned.ai_insights = {
+      ...ins,
+      hidden_bad_fat_signals: cleanSignals,
+      short_verdict:
+        rawVerdict.length > 0
+          ? rawVerdict
+          : "Đã bóc tách thông số dinh dưỡng từ nhãn sản phẩm.",
+    };
+  }
+
+  return cloned;
+}
+
+export function parseAndValidateExtraction(rawText: string): ScanExtractionResult {
+  const jsonText = extractJsonText(rawText);
+  const parsedJson = JSON.parse(jsonText);
+  const sanitized = sanitizeExtractionPayload(parsedJson);
+  return ScanExtractionZodSchema.parse(sanitized);
+}
+
+async function generateWithTimeout(
+  ai: GoogleGenAI,
+  request: Parameters<GoogleGenAI["models"]["generateContent"]>[0],
+  timeoutMs: number
+) {
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  try {
+    return await ai.models.generateContent({
+      ...request,
+      config: {
+        ...request.config,
+        abortSignal: controller.signal,
+      },
+    });
+  } catch (err) {
+    if (timedOut) {
+      const timeoutErr = new Error(
+        `Model ${request.model} quá thời gian chờ (${timeoutMs}ms).`
+      ) as Error & { status?: number };
+      timeoutErr.status = 504;
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 export async function scanImagesWithGemini(params: {
@@ -186,11 +374,19 @@ export async function scanImagesWithGemini(params: {
     promoType?: PromoType;
     personaMode?: PersonaMode;
   };
+  timeoutMs?: number;
 }): Promise<{ extraction: ScanExtractionResult; modelUsed: string }> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey || apiKey === "your_google_gemini_api_key_here") {
     throw new Error("MISSING_GEMINI_API_KEY");
   }
+
+  const envTimeout = Number(process.env.GEMINI_MODEL_TIMEOUT_MS);
+  const perModelTimeoutMs =
+    params.timeoutMs ??
+    (Number.isFinite(envTimeout) && envTimeout >= 3000
+      ? envTimeout
+      : DEFAULT_PER_MODEL_TIMEOUT_MS);
 
   const customModel = process.env.GEMINI_MODEL?.trim();
   const modelsToTry = Array.from(
@@ -219,28 +415,32 @@ export async function scanImagesWithGemini(params: {
 
   for (let idx = 0; idx < modelsToTry.length; idx++) {
     const model = modelsToTry[idx];
+    const startedAt = Date.now();
     try {
-      const response = await ai.models.generateContent({
-        model,
-        contents: [{ role: "user", parts }],
-        config: {
-          systemInstruction,
-          temperature: 0.1,
-          thinkingConfig: {
-            thinkingLevel: ThinkingLevel.LOW,
+      const response = await generateWithTimeout(
+        ai,
+        {
+          model,
+          contents: [{ role: "user", parts }],
+          config: {
+            systemInstruction,
+            temperature: 0.1,
+            thinkingConfig: {
+              thinkingLevel: ThinkingLevel.LOW,
+            },
+            responseMimeType: "application/json",
+            responseSchema: GEMINI_RESPONSE_SCHEMA,
           },
-          responseMimeType: "application/json",
-          responseSchema: GEMINI_RESPONSE_SCHEMA,
         },
-      });
+        perModelTimeoutMs
+      );
 
       const rawText = response.text;
       if (!rawText) {
         throw new Error("Gemini trả về nội dung rỗng.");
       }
 
-      const parsedJson = JSON.parse(rawText);
-      const validated = ScanExtractionZodSchema.parse(parsedJson);
+      const validated = parseAndValidateExtraction(rawText);
       return { extraction: validated, modelUsed: model };
     } catch (err) {
       lastError = err;
@@ -255,20 +455,23 @@ export async function scanImagesWithGemini(params: {
       // Neu model du phong khong ho tro thinkingConfig -> thu lai ngay model do khong can thinkingConfig
       if (status === 400 && msg.includes("thinking")) {
         try {
-          const fallbackResp = await ai.models.generateContent({
-            model,
-            contents: [{ role: "user", parts }],
-            config: {
-              systemInstruction,
-              temperature: 0.1,
-              responseMimeType: "application/json",
-              responseSchema: GEMINI_RESPONSE_SCHEMA,
+          const fallbackResp = await generateWithTimeout(
+            ai,
+            {
+              model,
+              contents: [{ role: "user", parts }],
+              config: {
+                systemInstruction,
+                temperature: 0.1,
+                responseMimeType: "application/json",
+                responseSchema: GEMINI_RESPONSE_SCHEMA,
+              },
             },
-          });
+            perModelTimeoutMs
+          );
           const rawText = fallbackResp.text;
           if (rawText) {
-            const parsedJson = JSON.parse(rawText);
-            const validated = ScanExtractionZodSchema.parse(parsedJson);
+            const validated = parseAndValidateExtraction(rawText);
             return { extraction: validated, modelUsed: model };
           }
         } catch (retryErr) {
@@ -277,7 +480,7 @@ export async function scanImagesWithGemini(params: {
       }
 
       console.warn(
-        `[gemini-scanner] model=${model} failed (status=${status ?? "unknown"}), failing over...`
+        `[gemini-scanner] model=${model} failed in ${Date.now() - startedAt}ms (status=${status ?? "unknown"}), failing over...`
       );
       if (idx < modelsToTry.length - 1) {
         await new Promise((r) => setTimeout(r, 250));

@@ -122,14 +122,16 @@ export async function POST(request: Request) {
       );
     }
 
-    if (status === 503) {
+    if (status === 503 || status === 504) {
       return NextResponse.json(
         {
           ok: false,
           error:
-            "Máy chủ Gemini AI đang quá tải tạm thời (503). Vui lòng bấm quét lại sau vài giây hoặc dùng Kệ Hàng Mẫu bên dưới.",
+            status === 504
+              ? "Kết nối tới Gemini AI phản hồi quá chậm (504). Vui lòng bấm quét lại sau vài giây hoặc dùng Kệ Hàng Mẫu bên dưới."
+              : "Máy chủ Gemini AI đang quá tải tạm thời (503). Vui lòng bấm quét lại sau vài giây hoặc dùng Kệ Hàng Mẫu bên dưới.",
         },
-        { status: 503, headers: CORS_HEADERS }
+        { status, headers: CORS_HEADERS }
       );
     }
 
