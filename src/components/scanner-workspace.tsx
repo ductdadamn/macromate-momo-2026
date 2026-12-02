@@ -99,7 +99,7 @@ export function ScannerWorkspace() {
       if (!res.ok || !data.ok) {
         setErrorMsg(
           data.error ??
-            "Không thể quét nhãn lúc này. Hãy thử lại hoặc dùng Kệ Hàng Mẫu bên dưới."
+            "Không thể quét nhãn lúc này. Vui lòng thử lại hoặc chuyển sang tab Chợ Tươi Sống."
         );
         return;
       }
@@ -125,7 +125,7 @@ export function ScannerWorkspace() {
       setCurrentProduct(analyzed, true);
     } catch {
       setErrorMsg(
-        "Lỗi kết nối mạng khi gửi ảnh tới AI. Bạn vẫn có thể thử Kệ Hàng Mẫu 1-Click bên dưới."
+        "Lỗi kết nối mạng khi gửi ảnh tới AI. Vui lòng thử lại hoặc dùng tab Chợ Tươi Sống."
       );
     } finally {
       setScanning(false);

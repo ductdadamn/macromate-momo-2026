@@ -18,7 +18,7 @@ export function JudgeDemoShelf() {
     if (scenario.mode === "compare" && products.length >= 2) {
       setCurrentProduct(products[0], true);
       loadCompareSet(products);
-      router.push("/compare");
+      router.push("/compare?demo=1");
       return;
     }
     setCurrentProduct(products[0], true);

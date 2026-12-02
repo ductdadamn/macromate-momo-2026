@@ -1,10 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense, type ReactNode } from "react";
 import { BottomNav } from "@/components/bottom-nav";
-import {
-  DemoModeSync,
-  JudgeSidebarToggle,
-} from "@/components/demo-mode-sync";
+import { DemoModeSync } from "@/components/demo-mode-sync";
 import { MoMoPocketBar } from "@/components/momo-pocket-bar";
 import "./globals.css";
 
@@ -83,18 +80,16 @@ export default function RootLayout({
                   </li>
                 </ul>
               </div>
-
-              <JudgeSidebarToggle />
             </div>
           </aside>
 
           {/* Mobile App Frame */}
-          <div className="flex min-h-screen w-full max-w-[460px] flex-col overflow-hidden bg-slate-50 shadow-xl lg:min-h-[calc(100vh-2rem)] lg:rounded-3xl lg:border lg:border-slate-200">
+          <div className="flex min-h-[100dvh] w-full max-w-[460px] flex-col overflow-x-clip bg-slate-50 shadow-xl lg:min-h-[calc(100vh-2rem)] lg:rounded-3xl lg:border lg:border-slate-200">
             <Suspense fallback={null}>
               <DemoModeSync />
             </Suspense>
             <MoMoPocketBar />
-            <main className="min-w-0 flex-1 space-y-4 overflow-x-clip p-3.5 pb-6">{children}</main>
+            <main className="min-w-0 flex-1 space-y-4 overflow-x-clip p-3.5 pb-24 lg:pb-6">{children}</main>
             <BottomNav />
           </div>
         </div>

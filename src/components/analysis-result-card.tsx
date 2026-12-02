@@ -30,6 +30,7 @@ export function AnalysisResultCard({
   const router = useRouter();
   const hydrated = useMacroMateStore((s) => s._hasHydrated);
   const personaMode = useMacroMateStore((s) => s.personaMode);
+  const showJudgeDemo = useMacroMateStore((s) => s.showJudgeDemo);
   const updateCurrentPriceOverride = useMacroMateStore(
     (s) => s.updateCurrentPriceOverride
   );
@@ -613,7 +614,11 @@ export function AnalysisResultCard({
       {justAddedCompare && (
         <button
           type="button"
-          onClick={() => router.push("/compare")}
+          onClick={() =>
+            router.push(
+              hydrated && showJudgeDemo ? "/compare?demo=1" : "/compare"
+            )
+          }
           className="mt-2 w-full rounded-xl bg-slate-900 py-2 text-xs font-bold text-white"
         >
           Mở bảng So Kèo ngay →

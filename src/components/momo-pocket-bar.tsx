@@ -1,6 +1,6 @@
 "use client";
 
-import { Beaker, Flame, GraduationCap, Leaf, Sparkles, Wallet } from "lucide-react";
+import { Flame, GraduationCap, Leaf, Sparkles, Wallet } from "lucide-react";
 import Link from "next/link";
 import { getEffectiveProductMetrics } from "@/lib/nutrition-math";
 import { cn, formatCompactVnd } from "@/lib/utils";
@@ -26,9 +26,8 @@ export function MoMoPocketBar() {
   const weeklyProteinGoalG = useMacroMateStore((s) => s.weeklyProteinGoalG);
   const hasConfiguredTargets = useMacroMateStore((s) => s.hasConfiguredTargets);
   const showJudgeDemo = useMacroMateStore((s) => s.showJudgeDemo);
-  const toggleJudgeDemo = useMacroMateStore((s) => s.toggleJudgeDemo);
 
-  const isDemoOn = hydrated ? showJudgeDemo : false;
+  const demoSuffix = hydrated && showJudgeDemo ? "?demo=1" : "";
   const showTracker = hydrated ? hasConfiguredTargets : false;
 
   const activePersona: PersonaMode = hydrated ? personaMode : "gym";
@@ -57,7 +56,7 @@ export function MoMoPocketBar() {
     <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
       <div className="px-4 pt-3 pb-2.5">
         <div className="flex items-center justify-between gap-2">
-          <Link href="/" className="flex items-center gap-2.5">
+          <Link href={`/${demoSuffix}`} className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#d82d8b] to-[#a50064] text-white shadow-sm">
               <Sparkles className="h-4 w-4" />
             </div>
@@ -77,24 +76,9 @@ export function MoMoPocketBar() {
           </Link>
 
           <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={toggleJudgeDemo}
-              aria-label="Bật/tắt chế độ Demo BGK"
-              title={isDemoOn ? "Ẩn Kệ Hàng Mẫu BGK" : "Bật Kệ Hàng Mẫu BGK"}
-              className={cn(
-                "flex h-9 w-9 items-center justify-center rounded-xl transition",
-                isDemoOn
-                  ? "bg-pink-50 text-[#a50064] ring-1 ring-pink-300"
-                  : "text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-              )}
-            >
-              <Beaker className="h-4 w-4" />
-            </button>
-
             {showTracker && (
               <Link
-                href="/pocket"
+                href={`/pocket${demoSuffix}`}
                 className="flex items-center gap-1.5 rounded-xl bg-pink-50/90 px-3 py-1.5 text-right ring-1 ring-pink-200 transition hover:bg-pink-100"
               >
                 <Wallet className="h-4 w-4 text-[#a50064]" />

@@ -24,8 +24,11 @@ export function PocketSummary() {
   const weeklyBudgetVnd = useMacroMateStore((s) => s.weeklyBudgetVnd);
   const weeklyProteinGoalG = useMacroMateStore((s) => s.weeklyProteinGoalG);
   const hasConfiguredTargets = useMacroMateStore((s) => s.hasConfiguredTargets);
+  const showJudgeDemo = useMacroMateStore((s) => s.showJudgeDemo);
   const pocketItems = useMacroMateStore((s) => s.pocketItems);
   const scanHistory = useMacroMateStore((s) => s.scanHistory);
+
+  const demoSuffix = hydrated && showJudgeDemo ? "?demo=1" : "";
 
   const setWeeklyTargets = useMacroMateStore((s) => s.setWeeklyTargets);
   const setHasConfiguredTargets = useMacroMateStore(
@@ -289,7 +292,7 @@ export function PocketSummary() {
               <strong>&ldquo;Chốt bỏ giỏ&rdquo;</strong>.
             </p>
             <Link
-              href="/"
+              href={`/${demoSuffix}`}
               className="mt-3.5 inline-flex min-h-[44px] items-center rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white"
             >
               Đi tới Quét Kệ
@@ -437,7 +440,7 @@ export function PocketSummary() {
                   type="button"
                   onClick={() => {
                     setCurrentProduct(item, false);
-                    router.push("/");
+                    router.push(`/${demoSuffix}`);
                   }}
                   className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-left text-[13px] hover:bg-slate-100"
                 >

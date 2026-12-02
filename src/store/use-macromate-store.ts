@@ -221,7 +221,6 @@ export const useMacroMateStore = create<MacroMateState>()(
         weeklyBudgetVnd: state.weeklyBudgetVnd,
         weeklyProteinGoalG: state.weeklyProteinGoalG,
         hasConfiguredTargets: state.hasConfiguredTargets,
-        showJudgeDemo: state.showJudgeDemo,
         scanHistory: state.scanHistory,
         compareItems: state.compareItems,
         pocketItems: state.pocketItems,

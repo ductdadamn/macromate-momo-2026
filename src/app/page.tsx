@@ -1,6 +1,6 @@
 "use client";
 
-import { Beaker, Camera, ChevronDown, ChevronUp } from "lucide-react";
+import { Camera, ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { AnalysisResultCard } from "@/components/analysis-result-card";
 import { JudgeDemoShelf } from "@/components/judge-demo-shelf";
@@ -11,7 +11,6 @@ export default function HomePage() {
   const hydrated = useMacroMateStore((s) => s._hasHydrated);
   const currentProduct = useMacroMateStore((s) => s.currentProduct);
   const showJudgeDemo = useMacroMateStore((s) => s.showJudgeDemo);
-  const setShowJudgeDemo = useMacroMateStore((s) => s.setShowJudgeDemo);
 
   const [scannerOpen, setScannerOpen] = useState(true);
 
@@ -57,22 +56,7 @@ export default function HomePage() {
         <AnalysisResultCard product={currentProduct} isCurrent />
       )}
 
-      {hydrated && showJudgeDemo ? (
-        <JudgeDemoShelf />
-      ) : (
-        hydrated && (
-          <div className="pt-1 text-center">
-            <button
-              type="button"
-              onClick={() => setShowJudgeDemo(true)}
-              className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-slate-400 transition hover:bg-slate-200/60 hover:text-slate-600"
-            >
-              <Beaker className="h-3.5 w-3.5" />
-              Dành cho BGK: Bật Kệ Hàng Mẫu 1-Click
-            </button>
-          </div>
-        )
-      )}
+      {hydrated && showJudgeDemo && <JudgeDemoShelf />}
     </div>
   );
 }

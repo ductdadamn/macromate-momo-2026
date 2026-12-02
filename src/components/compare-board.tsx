@@ -30,7 +30,6 @@ export function CompareBoard() {
   const loadCompareSet = useMacroMateStore((s) => s.loadCompareSet);
   const addToPocket = useMacroMateStore((s) => s.addToPocket);
   const showJudgeDemo = useMacroMateStore((s) => s.showJudgeDemo);
-  const setShowJudgeDemo = useMacroMateStore((s) => s.setShowJudgeDemo);
 
   const [addedId, setAddedId] = useState<string | null>(null);
 
@@ -126,20 +125,11 @@ export function CompareBoard() {
           </p>
           <div className="mt-4 flex flex-col items-center gap-2.5">
             <Link
-              href="/"
+              href={isDemoOn ? "/?demo=1" : "/"}
               className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-bold text-white"
             >
               Quay lại Quét Kệ
             </Link>
-            {!isDemoOn && hydrated && (
-              <button
-                type="button"
-                onClick={() => setShowJudgeDemo(true)}
-                className="text-xs font-medium text-slate-400 underline decoration-dotted underline-offset-2 hover:text-slate-600"
-              >
-                Hoặc bật chế độ Kệ Hàng Mẫu BGK
-              </button>
-            )}
           </div>
         </div>
       ) : (
